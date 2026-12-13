@@ -46,13 +46,13 @@ The first code cell creates a small sales DataFrame. Run the next cell to draw t
 
 ## Use the extension in an existing VS Code setup
 
-See real examples in the [notebook suggestion gallery](../README.md#see-what-the-extension-suggests).
+The standalone 1.4.0 package includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. See the [notebook suggestion gallery](../README.md#see-what-the-extension-suggests) for examples.
 
-1. Open the listing for [Data Science Notebook Assist by Farinam Foghi](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) and click **Install** to open it in VS Code. You can also search for `Data Science Notebook Assist` in the VS Code **Extensions** panel.
-2. Click **Install** in VS Code. If a publisher trust prompt appears, check that it names **Farinam Foghi** before continuing.
-3. Choose a Python 3.10+ environment with the libraries you need. In VS Code, run **Python: Select Interpreter** and choose that environment. In notebooks, select it as the kernel. The extension includes Jedi.
+1. Open [Data Science Notebook Assist by Farinam Foghi](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) and select **Install** in VS Code. If a publisher trust prompt appears, check that it names **Farinam Foghi** before continuing.
+2. Open a Python notebook in a workspace you trust. In a new notebook without an existing kernel provider, VS Code can select the included Notebook Assist Python automatically.
+3. Select **Run Cell**. The first run prepares the included environment. You can run cells and view interactive Plotly output offline after installation.
 
-To install from a file, download the VSIX from the [latest GitHub release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/latest). In the Extensions panel, choose **More Actions (…) → Install from VSIX…**. The Studio ZIP is a separate download with its own Python environment, notebook settings, snippets, and live column completion.
+To install from a file, choose the VSIX for your platform from the [1.4.0 release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0). In the Extensions panel, choose **More Actions (…) → Install from VSIX…**. The Studio ZIP is a separate download with its own profile, snippets, and live column completion.
 
 ## Troubleshooting
 
