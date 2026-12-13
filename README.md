@@ -7,7 +7,7 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) · [Download extension 1.3.30 for offline installation](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.30) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) · [Download the VSIX](https://github.com/farinamfoghi/data-science-notebook-assist/releases/latest) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
 
 ## Quick start: the standalone extension
 
@@ -45,7 +45,7 @@ To try Plotly separately, run `import plotly.graph_objects as go` and `fig = go.
 
 ## Install the extension
 
-Open the Marketplace listing and click **Install**. For offline installation, download `Data-Science-Notebook-Assist-1.3.30.vsix` from the [GitHub release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.30), then choose **More Actions (…) → Install from VSIX…** in the VS Code Extensions panel. Both channels provide version **1.3.30**.
+Open the Marketplace listing and click **Install**. To install from a file, download the VSIX from the [latest GitHub release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/latest). In the VS Code Extensions panel, choose **More Actions (…) → Install from VSIX…**.
 
 ## Set up the full Python and Jupyter environment
 

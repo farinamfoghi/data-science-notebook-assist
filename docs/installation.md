@@ -50,9 +50,9 @@ See real examples in the [notebook suggestion gallery](../README.md#see-what-the
 
 1. Open the listing for [Data Science Notebook Assist by Farinam Foghi](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) and click **Install** to open it in VS Code. You can also search for `Data Science Notebook Assist` in the VS Code **Extensions** panel.
 2. Click **Install** in VS Code. If a publisher trust prompt appears, check that it names **Farinam Foghi** before continuing.
-3. Use a Python environment with Jedi, Pandas, and the libraries you need. Set **Python: Default Interpreter Path** to that environment's Python executable. In notebooks, select the same environment as the kernel.
+3. Choose a Python 3.10+ environment with the libraries you need. In VS Code, run **Python: Select Interpreter** and choose that environment. In notebooks, select it as the kernel. The extension includes Jedi.
 
-For an offline extension install, download `Data-Science-Notebook-Assist-1.3.29.vsix` from the [GitHub extension release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.29), then choose **More Actions (…) → Install from VSIX…** in the Extensions panel. GitHub and the Marketplace both offer version **1.3.29**. The Studio ZIP includes the Python environment, notebook settings, snippets, and live column completion for its kernel.
+To install from a file, download the VSIX from the [latest GitHub release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/latest). In the Extensions panel, choose **More Actions (…) → Install from VSIX…**. The Studio ZIP is a separate download with its own Python environment, notebook settings, snippets, and live column completion.
 
 ## Troubleshooting
 
