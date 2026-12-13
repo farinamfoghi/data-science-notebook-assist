@@ -11,13 +11,15 @@
 
 ## Quick start: the standalone extension
 
-1. Install [Data Science Notebook Assist](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) and the Microsoft Python and Jupyter extensions in VS Code Desktop.
-2. Open a notebook in a workspace you trust. Use **Python: Select Interpreter** to choose a Python 3.10+ environment with the libraries you use. Choose that same environment from the notebook kernel picker to run cells with its packages. Suggestions follow the notebook’s local Python environment when VS Code provides it. Jedi is included with the extension.
-3. Run a cell with `import pandas as pd` and `sales = pd.DataFrame({"revenue": [2, 1]})`. In a new cell, type `sales.sort_values(by="revenue", `. Look for `ascending=` and `na_position=`.
+On **Windows x64** and **Apple Silicon Macs**, version **1.4.0** includes Python, a notebook kernel, and the data science libraries.
 
-Open **Data Science Notebook Assist: Check Python Setup** from the Command Palette if suggestions are missing. The **Data Science Notebook Assist** Output channel shows the Python path used for suggestions and any startup error. The check can also report the Python path of a running notebook kernel when Jupyter grants access. Plotly is optional for Pandas suggestions.
+1. Install [Data Science Notebook Assist](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) in VS Code Desktop. The [1.4.0 release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) also provides a separate VSIX for each platform.
+2. Open a Python `.ipynb` in a trusted workspace. In a new notebook without an existing kernel provider, VS Code can select Notebook Assist Python automatically.
+3. Run a cell. The first run prepares the local environment and shows its progress. Notebook execution and interactive Plotly charts work offline after installation.
 
-The standalone extension uses your Python environment and includes the static analysis engine. [Farinam Data Studio](https://github.com/farinamfoghi/data-science-notebook-assist#set-up-the-full-python-and-jupyter-environment) is a separate installer that also sets up the Python environment, notebook kernel, and Studio profile.
+Existing notebooks keep their selected kernel. Use **Data Science Notebook Assist: Check Python Setup** and the **Data Science Notebook Assist** Output channel if the extension cannot locate your environment.
+
+[Farinam Data Studio](#set-up-the-full-python-and-jupyter-environment) is a separate installer with the Studio profile, snippets, and live column completion.
 
 To try Plotly separately, run `import plotly.graph_objects as go` and `fig = go.Figure()` in a setup cell. Trigger suggestions between the quotes in `fig.update_layout(barmode="")` to see the available values. To try editable templates, type `sales.loc`, run **Python: Insert Contextual Call Template**, and use Tab to move through the fields.
 
