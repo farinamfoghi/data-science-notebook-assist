@@ -7,21 +7,26 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) · [Download the VSIX](https://github.com/farinamfoghi/data-science-notebook-assist/releases/latest) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.33) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
 
 ## Quick start: the standalone extension
 
-On **Windows x64** and **Apple Silicon Macs**, version **1.4.0** includes Python, a notebook kernel, and the data science libraries.
+Choose the package that fits your setup. Both install with **Extensions → More Actions (…) → Install from VSIX…** in VS Code Desktop.
 
-1. Install [Data Science Notebook Assist](https://marketplace.visualstudio.com/items?itemName=farinamfoghi.data-science-notebook-assist) in VS Code Desktop. The [1.4.0 release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) also provides a separate VSIX for each platform.
-2. Open a Python `.ipynb` in a trusted workspace. In a new notebook without an existing kernel provider, VS Code can select Notebook Assist Python automatically.
-3. Run a cell. The first run prepares the local environment and shows its progress. Notebook execution and interactive Plotly charts work offline after installation.
+| Package | Use it when |
+| --- | --- |
+| [Offline bundle 1.4.0](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) | You want Python, a notebook kernel, and the data science libraries together on **Windows x64** or an **Apple Silicon Mac**. Download the matching platform file. |
+| [Standalone 1.3.33](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.33) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
 
-Existing notebooks keep their selected kernel. Use **Data Science Notebook Assist: Check Python Setup** and the **Data Science Notebook Assist** Output channel if the extension cannot locate your environment.
+1. Download your VSIX from GitHub Releases and use **Install from VSIX…**. Review any publisher trust prompt.
+2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.33, use your existing Python environment and notebook kernel.
+3. Run a cell. On the offline bundle's first run, VS Code shows setup progress. To try the suggestions, type `sales.sort_values(by="revenue", ` after creating a `sales` DataFrame.
 
-[Farinam Data Studio](#set-up-the-full-python-and-jupyter-environment) is a separate installer with the Studio profile, snippets, and live column completion.
+**What's new in 1.3.33.** Plotly graph objects suggest settings such as `marker_line_width`. Matplotlib offers options for the selected axis scale. Seaborn's figure-level suggestions follow the selected plot kind. CSV formatting options and common standard-library calls also have better coverage.
 
-To try Plotly separately, run `import plotly.graph_objects as go` and `fig = go.Figure()` in a setup cell. Trigger suggestions between the quotes in `fig.update_layout(barmode="")` to see the available values. To try editable templates, type `sales.loc`, run **Python: Insert Contextual Call Template**, and use Tab to move through the fields.
+Use **Data Science Notebook Assist: Check Python Setup** and the **Data Science Notebook Assist** Output channel if the extension can't locate your environment. [Farinam Data Studio](#set-up-the-full-python-and-jupyter-environment) is a separate installer with the Studio profile, snippets, and live column completion.
+
+**Availability.** The Visual Studio Marketplace listing has been removed. GitHub Releases hosts the downloads.
 
 ## See what the extension suggests
 
@@ -47,7 +52,7 @@ To try Plotly separately, run `import plotly.graph_objects as go` and `fig = go.
 
 ## Install the extension
 
-Open the Marketplace listing and click **Install**. To install from a file, download the VSIX from the [latest GitHub release](https://github.com/farinamfoghi/data-science-notebook-assist/releases/latest). In the VS Code Extensions panel, choose **More Actions (…) → Install from VSIX…**.
+Download a VSIX from [GitHub Releases](https://github.com/farinamfoghi/data-science-notebook-assist/releases). In VS Code, open **Extensions → More Actions (…) → Install from VSIX…** and select the file you downloaded. See the [VS Code installation documentation](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#install-from-a-vsix).
 
 ## Set up the full Python and Jupyter environment
 
