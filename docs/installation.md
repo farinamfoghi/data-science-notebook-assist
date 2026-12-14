@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.36 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.36) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.37 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.37) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -70,9 +70,9 @@ import seaborn as sns
 df = pd.DataFrame({"group": ["A", "A", "B", "B"], "score": [3, 5, 6, 8]})
 ```
 
-In a new cell, type `sns.boxplot(data=df,` and leave the cursor inside the parentheses. The faint preview shows up to 10 unused parameters in priority order.
+In a new cell, type `sns.boxplot(data=df` and leave the cursor inside the parentheses. The faint preview shows up to 10 unused parameters as soon as you finish `data=df`. It stays visible when you type the comma.
 
-![The ten remaining preview parameters after entering data](images/extension/preview-after-data.png)
+![The ten remaining preview parameters after entering data](images/extension/boxplot-before-comma.png)
 
 Enter `x="group",`. The preview drops `x` and brings in `color`. Keep adding arguments until you have the settings you need. Hover over the preview to see the rest or open **Trigger Suggest** from the Command Palette.
 
