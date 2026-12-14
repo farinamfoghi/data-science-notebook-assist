@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.35 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.35) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.36 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.36) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -91,3 +91,14 @@ For column suggestions in Studio or a local Jupyter setup with live column compl
 | You want to install to a different folder | Run the installer script with `--root "/path/to/your/studio"`. Use the same folder when updating or reopening from the script. |
 
 [Back to the project README](../README.md)
+
+
+## Choose a value or a live column
+
+After typing `df.describe(include=`, select `"all"` to summarize every column type. The value choices update for the parameter you are editing.
+
+![VS Code shows all and None for the Pandas describe include parameter](images/extension/pandas-include-all.png)
+
+For live column completion, run the cell that creates the DataFrame in a local Jupyter environment with column completion enabled. The example uses Seaborn with a forwarding wrapper that applies chart styles. Typing `o` inside `y="…"` offers the real `oldpeak` column from the running table.
+
+![VS Code proposes oldpeak inside the y argument of a multiline Seaborn bar plot](images/extension/seaborn-actual-column.png)
