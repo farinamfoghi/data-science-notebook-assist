@@ -7,7 +7,7 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.33) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.34) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
 
 ## Quick start: the standalone extension
 
@@ -16,19 +16,26 @@ Choose the package that fits your setup. Both install with **Extensions → More
 | Package | Use it when |
 | --- | --- |
 | [Offline bundle 1.4.0](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) | You want Python, a notebook kernel, and the data science libraries together on **Windows x64** or an **Apple Silicon Mac**. Download the matching platform file. |
-| [Standalone 1.3.33](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.33) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
+| [Standalone 1.3.34](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.34) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
 
 1. Download your VSIX from GitHub Releases and use **Install from VSIX…**. Review any publisher trust prompt.
-2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.33, use your existing Python environment and notebook kernel.
+2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.34, use your existing Python environment and notebook kernel.
 3. Run a cell. On the offline bundle's first run, VS Code shows setup progress. To try the suggestions, type `sales.sort_values(by="revenue", ` after creating a `sales` DataFrame.
 
-**What's new in 1.3.33.** Plotly graph objects suggest settings such as `marker_line_width`. Matplotlib offers options for the selected axis scale. Seaborn's figure-level suggestions follow the selected plot kind. CSV formatting options and common standard-library calls also have better coverage.
+**Chart and data coverage.** Plotly graph objects suggest settings such as `marker_line_width`. Matplotlib offers options for the selected axis scale. Seaborn's figure-level suggestions follow the selected plot kind. CSV formatting options and common standard-library calls also have better coverage.
 
 Use **Data Science Notebook Assist: Check Python Setup** and the **Data Science Notebook Assist** Output channel if the extension can't locate your environment. [Farinam Data Studio](#set-up-the-full-python-and-jupyter-environment) is a separate installer with the Studio profile, snippets, and live column completion.
 
 **Availability.** The Visual Studio Marketplace listing has been removed. GitHub Releases hosts the downloads.
 
 ## See what the extension suggests
+
+**Keep the next 10 parameters in view.** The faded text shows the highest-priority options you can still set. After you enter one and type a comma, that option leaves the preview and the next one takes its place. The suggestion menu and hover text show the full list.
+
+[![Ten Seaborn options beside the data argument in a VS Code notebook](docs/images/extension/preview-after-data.png)](docs/images/extension/preview-after-data.png)
+
+[See the next step after entering the x argument](docs/installation.md#follow-the-remaining-parameters).
+
 
 **Pandas · Find the next argument.** After you set `by="revenue"`, the list shows remaining options such as `ascending` and `na_position`. Faint hints show a few of those options at the cursor.
 

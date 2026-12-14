@@ -46,13 +46,39 @@ The first code cell creates a small sales DataFrame. Run the next cell to draw t
 
 ## Use the extension in an existing VS Code setup
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.33 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.33) uses your existing Python and Jupyter environment and includes the latest completion changes.
+In the Command Palette, search for **Install from VSIX**. Select the command shown below and choose the downloaded file.
+
+![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
+
+
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.34 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.34) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
 3. Run a cell. The first run of the offline bundle prepares the included environment. You can run cells and view interactive Plotly output offline after installation.
 
 The [notebook suggestion gallery](../README.md#see-what-the-extension-suggests) shows what the menus look like. The Studio ZIP above has its own profile, snippets, and live column completion. For more about the installation menu, see the [VS Code documentation](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#install-from-a-vsix).
+
+## Follow the remaining parameters
+
+In the standalone edition, open a Python notebook with Seaborn in its active environment and run this setup cell.
+
+```python
+import pandas as pd
+import seaborn as sns
+
+df = pd.DataFrame({"group": ["A", "A", "B", "B"], "score": [3, 5, 6, 8]})
+```
+
+In a new cell, type `sns.boxplot(data=df,` and leave the cursor inside the parentheses. The faint preview shows up to 10 unused parameters in priority order.
+
+![The ten remaining preview parameters after entering data](images/extension/preview-after-data.png)
+
+Enter `x="group",`. The preview drops `x` and brings in `color`. Keep adding arguments until you have the settings you need. Hover over the preview to see the rest or open **Trigger Suggest** from the Command Palette.
+
+![The preview after entering x, with color added at the end](images/extension/preview-after-x.png)
+
+For column suggestions in Studio or a local Jupyter setup with live column completion, run the data cell first. Inside `y="…"`, start typing a column from the active DataFrame, such as `sc` for `score`.
 
 ## Troubleshooting
 
