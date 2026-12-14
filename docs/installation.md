@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.37 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.3.37) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.40 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.40/Data-Science-Notebook-Assist-1.3.40.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -79,6 +79,14 @@ Enter `x="group",`. The preview drops `x` and brings in `color`. Keep adding arg
 ![The preview after entering x, with color added at the end](images/extension/preview-after-x.png)
 
 For column suggestions in Studio or a local Jupyter setup with live column completion, run the data cell first. Inside `y="…"`, start typing a column from the active DataFrame, such as `sc` for `score`.
+
+## Try Seaborn value suggestions
+
+After running the setup cell above, type `sns.histplot(data=df, x="score", bins="")` in a new cell. Put the cursor between the quotes for `bins` and type `stu`. Select `sturges` and run the cell. The screenshot uses a sample column named `oldpeak`.
+
+![VS Code suggests sturges for the bins argument while editing a Seaborn histogram](images/extension/seaborn-histogram-bins.png)
+
+For a joint histogram, type `sns.jointplot(data=df, x="score", y="score", kind="hist", )`. Just before the closing parenthesis, type `binw` to see the `binwidth=` suggestion.
 
 ## Troubleshooting
 
