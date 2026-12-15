@@ -1,10 +1,12 @@
-"""Complete real Pandas column labels in the local VS Code Jupyter kernel."""
+"""Complete column labels and chart categories in the local Jupyter kernel."""
 import ast
 import io
+import inspect
 import re
 import sys
 import textwrap
 import tokenize
+from functools import lru_cache
 
 from IPython.core.completer import SimpleCompletion, context_matcher
 
@@ -35,44 +37,54 @@ _COLUMN_KEYWORDS = {
     "nsmallest": {"columns"},
     "value_counts": {"subset"},
     "reindex": {"columns"},
+    "hist": {"column", "by"},
+    "boxplot": {"column", "by"},
+    "get_dummies": {"columns"},
+    "astype": {"dtype"},
+    "fillna": {"value"},
 }
 _POSITIONAL_COLUMNS = {
     "sort_values": "by", "groupby": "by", "query": "expr", "eval": "expr",
     "drop_duplicates": "subset", "duplicated": "subset", "melt": "id_vars",
     "set_index": "keys", "filter": "items", "explode": "column", "value_counts": "subset",
+    "hist": "column", "boxplot": "column", "astype": "dtype", "fillna": "value",
 }
-_MODULE_TABLE_FUNCTIONS = {"merge", "merge_ordered", "merge_asof", "pivot", "pivot_table", "melt"}
+_MODULE_TABLE_FUNCTIONS = {"merge", "merge_ordered", "merge_asof", "pivot", "pivot_table", "melt", "get_dummies"}
+_COLUMN_MAPPINGS = {"rename", "astype", "fillna"}
 
 
-_PLOTLY_CHARTS = frozenset({
-    "scatter", "scatter_3d", "scatter_geo", "scatter_map", "scatter_matrix",
-    "line", "line_3d", "line_geo", "line_map", "bar", "histogram", "box", "violin",
-    "strip", "ecdf", "density_heatmap", "density_contour", "pie", "area",
-    "sunburst", "treemap", "funnel", "funnel_area", "choropleth", "choropleth_map",
-})
 _PLOTLY_COLUMNS = frozenset({
-    "x", "y", "z", "color", "size", "symbol", "text", "hover_name", "hover_data",
-    "facet_row", "facet_col", "animation_frame", "animation_group", "line_group",
-    "line_dash", "names", "values", "lat", "lon", "locations", "dimensions",
-    "path", "ids", "parents", "base", "pattern_shape", "custom_data", "error_x",
-    "error_y", "error_x_minus", "error_y_minus",
-})
-
-
-_SEABORN_CHARTS = frozenset({
-    "scatterplot", "lineplot", "relplot", "histplot", "kdeplot", "ecdfplot", "displot",
-    "rugplot", "barplot", "countplot", "boxplot", "violinplot", "boxenplot", "stripplot",
-    "swarmplot", "pointplot", "catplot", "regplot", "lmplot", "residplot",
-    "jointplot", "pairplot", "FacetGrid", "PairGrid", "JointGrid",
+    "x", "y", "z", "r", "theta", "a", "b", "c", "color", "size", "symbol", "text",
+    "hover_name", "hover_data", "facet_row", "facet_col", "animation_frame", "animation_group",
+    "line_group", "line_dash", "names", "values", "lat", "lon", "locations", "dimensions",
+    "path", "ids", "parents", "base", "pattern_shape", "custom_data", "error_x", "error_y",
+    "error_x_minus", "error_y_minus", "x_start", "x_end",
 })
 _SEABORN_COLUMNS = frozenset({
-    "x", "y", "hue", "size", "style", "row", "col", "weights", "units", "vars", "x_vars", "y_vars",
+    "x", "y", "hue", "size", "style", "row", "col", "weights", "units", "vars", "x_vars",
+    "y_vars", "x_partial", "y_partial",
 })
+_SEABORN_ORDER_AXES = {
+    "hue_order": "hue", "row_order": "row", "col_order": "col",
+    "style_order": "style", "size_order": "size",
+}
+_OBJECT_COLUMNS = frozenset({"x", "y", "color", "alpha", "fill", "size", "marker", "pointsize",
+                            "linewidth", "linestyle", "group", "xmin", "xmax", "ymin", "ymax"})
 _MATPLOTLIB_COLUMNS = {
     "plot": ({"x", "y"}, 2), "scatter": ({"x", "y", "s", "c"}, 2),
     "bar": ({"x", "height", "width", "bottom"}, 2), "barh": ({"y", "width", "height", "left"}, 2),
-    "hist": ({"x", "weights"}, 1), "step": ({"x", "y"}, 2), "fill_between": ({"x", "y1", "y2"}, 3),
+    "hist": ({"x", "weights"}, 1), "hist2d": ({"x", "y", "weights"}, 2),
+    "step": ({"x", "y"}, 2), "fill_between": ({"x", "y1", "y2"}, 3),
+    "fill_betweenx": ({"y", "x1", "x2"}, 3), "hexbin": ({"x", "y", "C"}, 3),
+    "errorbar": ({"x", "y", "xerr", "yerr"}, 2), "stem": ({"x", "y"}, 2),
+    "pie": ({"x", "labels", "explode"}, 1), "ecdf": ({"x", "weights"}, 1),
+    "boxplot": ({"x", "tick_labels"}, 1), "violinplot": ({"dataset"}, 1),
 }
+_BARE_CHART_VALUE = re.compile(r"(?:^|[(,])\s*([A-Za-z_]\w*)\s*=\s*([^\W\d]\w*|)$")
+_CHART_COLUMN_KEYS = _PLOTLY_COLUMNS | _SEABORN_COLUMNS | _OBJECT_COLUMNS | frozenset(
+    key for keys, _ in _MATPLOTLIB_COLUMNS.values() for key in keys
+)
+
 
 
 def _tokens(text):
@@ -138,7 +150,7 @@ def _contains(parent, child):
     return any(node is child for node in ast.walk(parent))
 
 
-def _named_columns(node, namespace, frame_type):
+def _named_frame(node, namespace, frame_type):
     # Do not evaluate user expressions or access a subclass's custom properties.
     while isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"head", "tail"}:
         node = node.func.value
@@ -148,7 +160,14 @@ def _named_columns(node, namespace, frame_type):
     if isinstance(node, ast.Name):
         value = namespace.get(node.id)
         if type(value) is frame_type:
-            return [name for name in value.columns if type(name) is str]
+            return value
+    return None
+
+
+def _named_columns(node, namespace, frame_type):
+    frame = _named_frame(node, namespace, frame_type)
+    if frame is not None:
+        return [name for name in frame.columns if type(name) is str]
     return None
 
 
@@ -190,6 +209,18 @@ def _method_columns(node, cursor, namespace, frame_type):
     else:
         table = node.func.value
         positional = node.args
+        if isinstance(table, ast.Attribute) and table.attr == "plot":
+            pandas = sys.modules["pandas"]
+            accessor = getattr(pandas.DataFrame.plot, method, None)
+            names = _declared_keywords(accessor) if callable(accessor) and not method.startswith("_") else set()
+            if any(key in names and key in keywords and _field_is_cursor(keywords[key], cursor)
+                   for key in ("x", "y", "by")):
+                return _named_columns(table.value, namespace, frame_type), False
+            return None
+        if method == "plot":
+            if any(key in keywords and _field_is_cursor(keywords[key], cursor) for key in ("x", "y")):
+                return _named_columns(table, namespace, frame_type), False
+            return None
 
     if method in {"agg", "aggregate"}:
         mapping = positional[0] if positional else keywords.get("func")
@@ -200,10 +231,21 @@ def _method_columns(node, cursor, namespace, frame_type):
     if method not in _COLUMN_KEYWORDS:
         return None
     target = next((kw for kw in _COLUMN_KEYWORDS[method] if kw in keywords
-                   and _field_is_cursor(keywords[kw], cursor, mapping=method == "rename")), None)
+                   and (method not in _COLUMN_MAPPINGS or isinstance(keywords[kw], ast.Dict))
+                   and _field_is_cursor(keywords[kw], cursor, mapping=method in _COLUMN_MAPPINGS)), None)
     if target is None and method in _POSITIONAL_COLUMNS and positional:
-        if _field_is_cursor(positional[0], cursor):
+        if (method not in _COLUMN_MAPPINGS or isinstance(positional[0], ast.Dict)) and (
+            _field_is_cursor(positional[0], cursor, mapping=method in _COLUMN_MAPPINGS)
+        ):
             target = _POSITIONAL_COLUMNS[method]
+    axis = keywords.get("axis")
+    if target is None and method in {"drop", "rename"} and isinstance(axis, ast.Constant) and (
+        axis.value == "columns" or type(axis.value) is int and axis.value == 1
+    ):
+        mapping = method == "rename"
+        value = positional[0] if positional else keywords.get("mapper" if mapping else "labels")
+        if (not mapping or isinstance(value, ast.Dict)) and _field_is_cursor(value, cursor, mapping=mapping):
+            target = "columns"
     if target is None and method in {"nlargest", "nsmallest"} and len(positional) > 1:
         if _field_is_cursor(positional[1], cursor):
             target = "columns"
@@ -222,58 +264,147 @@ def _method_columns(node, cursor, namespace, frame_type):
     return [name for name in left if name in shared], False
 
 
+@lru_cache(maxsize=256)
+def _declared_keywords(function):
+    try:
+        return frozenset(inspect.signature(function).parameters)
+    except (TypeError, ValueError):
+        return frozenset()
+
+
+def _category_order_labels(keywords, key, cursor, table, namespace, frame_type):
+    order = keywords[key]
+    if not isinstance(order, (ast.List, ast.Tuple)) or not _field_is_cursor(order, cursor):
+        return None
+    # A chained expression can change the rows. Only inspect a named table.
+    frame = _named_frame(table, namespace, frame_type) if isinstance(table, ast.Name) else None
+    if frame is None:
+        return None
+    positions = {}
+    for index, name in enumerate(frame.columns):
+        if type(name) is str:
+            positions[name] = index if name not in positions else None
+    pandas = sys.modules["pandas"]
+    axes = {}
+    for role in (*_SEABORN_ORDER_AXES.values(), "x", "y"):
+        label = keywords.get(role)
+        if isinstance(label, ast.Constant) and type(label.value) is str:
+            index = positions.get(label.value)
+            if index is not None:
+                axes[role] = frame.iloc[:, index]
+    if key == "order":
+        orient = keywords.get("orient")
+        if isinstance(orient, ast.Constant) and orient.value in ("x", "v", "y", "h"):
+            axis = "x" if orient.value in ("x", "v") else "y"
+        elif "x" not in keywords:
+            axis = "y"
+        elif "y" not in keywords:
+            axis = "x"
+        elif axes.get("x") is not None and axes.get("y") is not None:
+            is_numeric = pandas.api.types.is_numeric_dtype
+            axis = "y" if is_numeric(axes["x"]) and not is_numeric(axes["y"]) else "x"
+        else:
+            return None
+    else:
+        axis = _SEABORN_ORDER_AXES[key]
+    column = axes.get(axis)
+    if column is None:
+        return None
+    selected = {value.value for value in order.elts if isinstance(value, ast.Constant)
+                and value is not cursor and type(value.value) is str}
+    # A bounded scan keeps repeated completion requests cheap on large tables.
+    values = column.cat.categories if isinstance(column.dtype, pandas.CategoricalDtype) else column
+    return [value for value in values[:4096] if type(value) is str and value not in selected], False
+
+
 def _chart_columns(node, cursor, namespace, frame_type):
     express = sys.modules.get("plotly.express")
     seaborn = sys.modules.get("seaborn")
+    objects = sys.modules.get("seaborn.objects")
     pyplot = sys.modules.get("matplotlib.pyplot")
     axes = sys.modules.get("matplotlib.axes")
+    modules = (express, seaborn, objects, pyplot)
     module = None
     if isinstance(node.func, ast.Name):
         function = namespace.get(node.func.id)
-        choices = ((express, _PLOTLY_CHARTS), (seaborn, _SEABORN_CHARTS),
-                   (pyplot, _MATPLOTLIB_COLUMNS))
-        for candidate, members in choices:
-            if candidate is None or function is None:
-                continue
-            name = next((name for name in sorted(members) if vars(candidate).get(name) is function), None)
-            if name:
-                module, method = candidate, name
-                break
+        if function is not None and callable(function):
+            for candidate in modules:
+                if candidate is None:
+                    continue
+                method = getattr(function, "__name__", "")
+                if vars(candidate).get(method) is function:
+                    module = candidate
+                    break
     elif isinstance(node.func, ast.Attribute):
         receiver = node.func.value
         method = node.func.attr
         if isinstance(receiver, ast.Name):
             owner = namespace.get(receiver.id)
-            if owner is not None and any(owner is candidate for candidate in (express, seaborn, pyplot)):
+            if owner is not None and any(owner is candidate for candidate in modules):
                 module = owner
-            elif axes is not None and type(owner).__module__.startswith("matplotlib.") and issubclass(type(owner), axes.Axes):
+            elif (axes is not None and type(owner).__module__.startswith("matplotlib.") and
+                  issubclass(type(owner), axes.Axes)):
                 module = pyplot
-        elif (express is not None and isinstance(receiver, ast.Attribute) and receiver.attr == "express"
-              and isinstance(receiver.value, ast.Name) and namespace.get(receiver.value.id) is sys.modules.get("plotly")):
-            module = express
-    if module is None:
+            elif owner is not None and inspect.getattr_static(type(owner), "__getattr__", None) is not None:
+                # Notebook chart styling often keeps the original module in a forwarding wrapper.
+                # Static lookup never calls a property or the wrapper's attribute hooks.
+                for name in ("_module", "__wrapped__"):
+                    wrapped = inspect.getattr_static(owner, name, None)
+                    if wrapped is not None and any(wrapped is candidate for candidate in modules):
+                        module = wrapped
+                        break
+        elif isinstance(receiver, ast.Attribute) and isinstance(receiver.value, ast.Name):
+            owner = namespace.get(receiver.value.id)
+            for root, name, candidate in (("plotly", "express", express),
+                                          ("seaborn", "objects", objects),
+                                          ("matplotlib", "pyplot", pyplot)):
+                if candidate is not None and owner is sys.modules.get(root) and receiver.attr == name:
+                    module = candidate
+                    break
+    if module is None or method.startswith("_"):
         return None
 
+    function = vars(module).get(method)
+    if not callable(function):
+        return None
     keywords = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
-    if module is express and method in _PLOTLY_CHARTS:
-        keys, data = _PLOTLY_COLUMNS, "data_frame"
-    elif module is seaborn and method in _SEABORN_CHARTS:
-        keys, data = _SEABORN_COLUMNS, "data"
-    elif module is pyplot and method in _MATPLOTLIB_COLUMNS and "data" in keywords:
+    if module is pyplot:
+        if method not in _MATPLOTLIB_COLUMNS or "data" not in keywords:
+            return None
         keys, positional = _MATPLOTLIB_COLUMNS[method]
         if any(value is cursor for value in node.args[:positional]):
             return _named_columns(keywords["data"], namespace, frame_type), False
-        data = "data"
+        table = keywords["data"]
     else:
-        return None
+        keys, data = ({
+            express: (_PLOTLY_COLUMNS, "data_frame"),
+            seaborn: (_SEABORN_COLUMNS, "data"),
+            objects: (_OBJECT_COLUMNS, "data"),
+        })[module]
+        parameters = _declared_keywords(function)
+        if data not in parameters:
+            return None
+        table = keywords.get(data, node.args[0] if node.args else None)
+        if module is seaborn:
+            orders = _SEABORN_ORDER_AXES.keys() | {"order"}
+            for key in keywords.keys() & parameters & orders:
+                labels = _category_order_labels(keywords, key, cursor, table, namespace, frame_type)
+                if labels is not None:
+                    return labels
+        # The objects API accepts keyword mappings beyond x and y through **variables.
+        if module is not objects:
+            keys = keys & parameters
+        if module is seaborn and method not in {"relplot", "scatterplot", "lineplot"}:
+            keys = keys - {"size"}
+        if module is express and method == "choropleth":
+            keys = keys - {"lat", "lon"}
     for key in keywords.keys() & keys:
         if _field_is_cursor(keywords[key], cursor, mapping=key == "hover_data"):
-            return _named_columns(keywords.get(data, node.args[0] if node.args else None),
-                                  namespace, frame_type), False
+            return _named_columns(table, namespace, frame_type), False
     return None
 
 
-def _context_columns(tree, namespace, frame_type):
+def _context_columns(tree, namespace, frame_type, chart_only=False):
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
     cursor = next((node for node in parents if isinstance(node, ast.Constant)
                    and node.value == _MARKER), None)
@@ -281,6 +412,8 @@ def _context_columns(tree, namespace, frame_type):
     while node in parents:
         node = parents[node]
         if isinstance(node, ast.Subscript) and _contains(node.slice, cursor):
+            if chart_only:
+                return None
             receiver = node.value
             if isinstance(receiver, ast.Attribute) and receiver.attr in {"loc", "at", "iloc", "iat"}:
                 if (receiver.attr in {"iloc", "iat"} or not isinstance(node.slice, ast.Tuple)
@@ -292,7 +425,7 @@ def _context_columns(tree, namespace, frame_type):
             chart = _chart_columns(node, cursor, namespace, frame_type)
             if chart is not None:
                 return chart
-            return _method_columns(node, cursor, namespace, frame_type)
+            return None if chart_only else _method_columns(node, cursor, namespace, frame_type)
     return None
 
 
@@ -315,15 +448,45 @@ def _escape(text, quote):
             .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"))
 
 
+
+def _near_prefix(name, prefix):
+    """Allow one spelling error after the learner has given a specific prefix."""
+    size = len(prefix)
+    for end in (size - 1, size, size + 1):
+        left, right = prefix, name[:end]
+        if len(left) > len(right):
+            left, right = right, left
+        if len(right) - len(left) > 1:
+            continue
+        i = next((index for index, pair in enumerate(zip(left, right)) if pair[0] != pair[1]), len(left))
+        if len(left) < len(right):
+            if left[i:] == right[i + 1:]:
+                return True
+        elif i < len(left) and (left[i + 1:] == right[i + 1:] or (
+            len(left[i:i + 2]) == 2 and left[i:i + 2][::-1] == right[i:i + 2]
+            and left[i + 2:] == right[i + 2:]
+        )):
+            return True
+    return False
+
+
 def column_matches(source, namespace, following=""):
     pandas = sys.modules.get("pandas")
     if pandas is None or not source or len(source) > 40000:
         return None
     probe = _probe(source, following)
+    bare = False
+    if probe is None:
+        key = _BARE_CHART_VALUE.search(source)
+        if not key or key[1] not in _CHART_COLUMN_KEYS:
+            return None
+        bare = True
+        suffix = re.match(r"\w*", following).end()
+        probe = _probe(source[:key.start(2)] + '"' + key[2], '"' + following[suffix:])
     if probe is None:
         return None
     tree, fragment, quote = probe
-    resolved = _context_columns(tree, namespace, pandas.DataFrame)
+    resolved = _context_columns(tree, namespace, pandas.DataFrame, chart_only=bare)
     if resolved is None or resolved[0] is None:
         return None
     columns, query = resolved
@@ -349,16 +512,20 @@ def column_matches(source, namespace, following=""):
             label_prefix = ast.literal_eval(quote + fragment + quote)
         except (ValueError, SyntaxError):
             return None
+    prefix_key = label_prefix.casefold()
+    unique = tuple(dict.fromkeys(name for name in columns if name))
+    candidates = [name for name in unique if name.casefold().startswith(prefix_key)]
+    if not candidates and not query and 4 <= len(prefix_key) <= 64 and len(unique) <= 4000:
+        candidates = [name for name in unique if _near_prefix(name.casefold(), prefix_key)][:10]
     names = []
-    for name in dict.fromkeys(columns):
-        if not name or not name.casefold().startswith(label_prefix.casefold()):
-            continue
+    for name in candidates:
         if query:
             if "`" in name:
                 continue
             if use_backticks or not name.isidentifier():
                 name = "`" + name + "`"
-        names.append(_escape(name, quote))
+        escaped = _escape(name, quote)
+        names.append(quote + escaped + quote if bare else escaped)
         if len(names) == 150:
             break
     return fragment, names

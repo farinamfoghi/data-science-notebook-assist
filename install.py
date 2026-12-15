@@ -186,14 +186,22 @@ def install(root: Path, code: Path) -> Path:
     print("Installing the VS Code extensions...", flush=True)
     extensions = (BUNDLE / "extensions.txt").read_text(encoding="utf-8").split()
     command = code_command(code, root)
-    flags = [part for extension in extensions for part in ("--install-extension", extension)]
-    subprocess.run(command + flags, env=studio_env(root), check=True)
-    subprocess.run(command + ["--install-extension", str(BUNDLE / "notebook-pandas-assist.vsix"), "--force"],
-                   env=studio_env(root), check=True)
+    env = studio_env(root)
+    installed = subprocess.check_output(command + ["--list-extensions"], env=env, text=True)
+    installed_ids = set(installed.lower().splitlines())
+    missing = [extension for extension in extensions if extension.lower() not in installed_ids]
+    if missing:
+        flags = [part for extension in missing for part in ("--install-extension", extension)]
+        subprocess.run(command + flags, env=env, check=True)
+    subprocess.run(command + ["--install-extension", str(BUNDLE / "data-science-notebook-assist.vsix"), "--force"],
+                   env=env, check=True)
+    legacy = "farinam-local.pandas-function-completion"
+    if legacy in installed_ids:
+        subprocess.run(command + ["--uninstall-extension", legacy], env=env, check=True)
 
     shutil.copyfile(HERE / "LICENSE", root / "Farinam Data Studio License.txt")
     launcher = write_launcher(root)
-    write_json(root / "installation.json", {"code": str(code), "studio": 1})
+    write_json(root / "installation.json", {"code": str(code), "studio": 1, "release": "1.0.9"})
     return launcher
 
 

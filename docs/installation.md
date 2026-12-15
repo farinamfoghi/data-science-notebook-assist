@@ -6,7 +6,7 @@ This guide takes you from the release ZIP to your first running notebook. The sc
 
 Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/) first. Keep an internet connection for the initial download of extensions and libraries.
 
-Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.0.8/Farinam-Data-Studio-v1.0.8.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook.
+Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.0.9/Farinam-Data-Studio-v1.0.9.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook.
 
 ![The extracted release folder containing Install on Mac.command, Install on Windows.cmd, install.py, bundle, and examples](images/01-extracted-package.png)
 
@@ -51,13 +51,21 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.41 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.41/Data-Science-Notebook-Assist-1.3.41.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.42 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.42/Data-Science-Notebook-Assist-1.3.42.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
 3. Run a cell. The first run of the offline bundle prepares the included environment. You can run cells and view interactive Plotly output offline after installation.
 
 The [notebook suggestion gallery](../README.md#see-what-the-extension-suggests) shows what the menus look like. The Studio ZIP above has its own profile, snippets, and live column completion. For more about the installation menu, see the [VS Code documentation](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#install-from-a-vsix).
+
+## Try live columns and chart categories
+
+In the standalone extension, open a workspace you trust and run **Data Science Notebook Assist: Set Up Live Column Suggestions** once. The command installs a helper for the local IPython profile. Restart the notebook kernel, rerun the data cell, and check that **Jupyter: Enable Kernel Completions** is enabled if suggestions are missing. Studio installs the helper automatically.
+
+With a table named `df` containing a `Country` column, try `sns.barplot(data=df, x="Cou` in a code cell. Type inside the quotes to narrow the results. For `order=["US", "C`, the menu can suggest `CA` when it is a value in the selected column.
+
+![Seaborn suggests CA for order after US has been entered](images/extension/seaborn-category-order.png)
 
 ## Follow the remaining parameters
 

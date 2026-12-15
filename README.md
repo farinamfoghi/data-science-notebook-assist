@@ -7,7 +7,7 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.41/Data-Science-Notebook-Assist-1.3.41.vsix) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.42/Data-Science-Notebook-Assist-1.3.42.vsix) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
 
 ## Quick start: the standalone extension
 
@@ -16,11 +16,15 @@ Choose the package that fits your setup. Both install with **Extensions → More
 | Package | Use it when |
 | --- | --- |
 | [Offline bundle 1.4.0](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) | You want Python, a notebook kernel, and the data science libraries together on **Windows x64** or an **Apple Silicon Mac**. Download the matching platform file. |
-| [Standalone 1.3.41](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.41/Data-Science-Notebook-Assist-1.3.41.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
+| [Standalone 1.3.42](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.42/Data-Science-Notebook-Assist-1.3.42.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
 
 1. Download your VSIX from GitHub Releases and use **Install from VSIX…**. Review any publisher trust prompt.
-2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.41, use your existing Python environment and notebook kernel.
+2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.42, use your existing Python environment and notebook kernel.
 3. Run a cell. On the offline bundle's first run, VS Code shows setup progress. To try the suggestions, type `sales.sort_values(by="revenue", ` after creating a `sales` DataFrame.
+
+**Use columns from your live DataFrame.** Run **Data Science Notebook Assist: Set Up Live Column Suggestions** once in the standalone extension. Restart your local kernel and run the cell that creates the table. Studio sets up the helper during installation. In Seaborn, `x`, `y`, and `hue` can suggest columns, while `order` and `hue_order` suggest text categories from the selected column.
+
+[![Seaborn suggests CA as the second category in the order list](docs/images/extension/seaborn-category-order.png)](docs/installation.md#try-live-columns-and-chart-categories)
 
 **Chart and data coverage.** Plotly graph objects suggest settings such as `marker_line_width`. Matplotlib offers options for the selected axis scale. Seaborn's figure-level suggestions follow the selected plot kind. CSV formatting options and common standard-library calls also have better coverage.
 
@@ -33,6 +37,8 @@ Use **Data Science Notebook Assist: Check Python Setup** and the **Data Science 
 **Keep the next 10 parameters in view.** The faded text shows the highest-priority options you can still set. As soon as you finish an argument, that option leaves the preview and the next one takes its place. You can see the change before typing the comma. The suggestion menu and hover text show the full list.
 
 [![Ten Seaborn options beside the data argument in a VS Code notebook](docs/images/extension/boxplot-before-comma.png)](docs/images/extension/boxplot-before-comma.png)
+
+[![The first ten Seaborn keyword suggestions after the opening parenthesis](docs/images/extension/seaborn-ten-arguments.png)](docs/installation.md#follow-the-remaining-parameters)
 
 [See the next step after entering the x argument](docs/installation.md#follow-the-remaining-parameters).
 
@@ -72,7 +78,7 @@ Download a VSIX from [GitHub Releases](https://github.com/farinamfoghi/data-scie
 ## Set up the full Python and Jupyter environment
 
 1. Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/). The first installation downloads Python packages and VS Code extensions.
-2. Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.0.8/Farinam-Data-Studio-v1.0.8.zip) and extract the whole archive.
+2. Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.0.9/Farinam-Data-Studio-v1.0.9.zip) and extract the whole archive.
 3. Run **Install on Mac.command** on macOS, **Install on Windows.cmd** on Windows, or `python3 install.py` from the extracted folder on Linux.
 4. In the Studio window, open `examples/first-notebook.ipynb` and select the Studio Python environment as its kernel. Run the first code cell with **Shift+Enter**.
 
