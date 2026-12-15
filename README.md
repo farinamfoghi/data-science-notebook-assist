@@ -7,7 +7,7 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.40/Data-Science-Notebook-Assist-1.3.40.vsix) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.41/Data-Science-Notebook-Assist-1.3.41.vsix) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
 
 ## Quick start: the standalone extension
 
@@ -16,10 +16,10 @@ Choose the package that fits your setup. Both install with **Extensions → More
 | Package | Use it when |
 | --- | --- |
 | [Offline bundle 1.4.0](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) | You want Python, a notebook kernel, and the data science libraries together on **Windows x64** or an **Apple Silicon Mac**. Download the matching platform file. |
-| [Standalone 1.3.40](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.40/Data-Science-Notebook-Assist-1.3.40.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
+| [Standalone 1.3.41](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.41/Data-Science-Notebook-Assist-1.3.41.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
 
 1. Download your VSIX from GitHub Releases and use **Install from VSIX…**. Review any publisher trust prompt.
-2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.40, use your existing Python environment and notebook kernel.
+2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.41, use your existing Python environment and notebook kernel.
 3. Run a cell. On the offline bundle's first run, VS Code shows setup progress. To try the suggestions, type `sales.sort_values(by="revenue", ` after creating a `sales` DataFrame.
 
 **Chart and data coverage.** Plotly graph objects suggest settings such as `marker_line_width`. Matplotlib offers options for the selected axis scale. Seaborn's figure-level suggestions follow the selected plot kind. CSV formatting options and common standard-library calls also have better coverage.
@@ -61,7 +61,7 @@ Use **Data Science Notebook Assist: Check Python Setup** and the **Data Science 
 
 | | |
 | --- | --- |
-| **NumPy**<br>Choose an axis, data type, or mask for `np.mean`.<br>[![NumPy suggestions in a VS Code notebook](docs/images/extension/numpy.png)](docs/images/extension/numpy.png) | **Matplotlib**<br>Find `bins`, `density`, and other histogram options.<br>[![Matplotlib suggestions in a VS Code notebook](docs/images/extension/matplotlib.png)](docs/images/extension/matplotlib.png) |
+| **NumPy**<br>After setting `axis` in `np.mean`, see the remaining arguments as you type.<br>[![NumPy suggests dtype and keepdims after the axis argument](docs/images/extension/numpy-mean-remaining.png)](docs/installation.md#try-numpy-argument-suggestions) | **Matplotlib**<br>Find `bins`, `density`, and other histogram options.<br>[![Matplotlib suggestions in a VS Code notebook](docs/images/extension/matplotlib.png)](docs/images/extension/matplotlib.png) |
 | **Seaborn**<br>See grouping and visual options such as `hue`, `size`, and `style`.<br>[![Seaborn suggestions in a VS Code notebook](docs/images/extension/seaborn.png)](docs/images/extension/seaborn.png) | **SciPy**<br>See `equal_var`, `nan_policy`, and `alternative` in a two-sample t-test.<br>[![SciPy suggestions in a VS Code notebook](docs/images/extension/scipy.png)](docs/images/extension/scipy.png) |
 | **scikit-learn**<br>Set `test_size`, `random_state`, or `stratify` when splitting data.<br>[![scikit-learn suggestions in a VS Code notebook](docs/images/extension/scikit-learn.png)](docs/images/extension/scikit-learn.png) | **Statsmodels**<br>Discover `missing` and `hasconst` inside an OLS call with a nested `add_constant`.<br>[![Statsmodels suggestions in a VS Code notebook](docs/images/extension/statsmodels.png)](docs/images/extension/statsmodels.png) |
 
