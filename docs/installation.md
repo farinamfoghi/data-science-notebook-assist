@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.42 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.42/Data-Science-Notebook-Assist-1.3.42.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.43 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.43/Data-Science-Notebook-Assist-1.3.43.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -61,11 +61,32 @@ The [notebook suggestion gallery](../README.md#see-what-the-extension-suggests) 
 
 ## Try live columns and chart categories
 
-In the standalone extension, open a workspace you trust and run **Data Science Notebook Assist: Set Up Live Column Suggestions** once. The command installs a helper for the local IPython profile. Restart the notebook kernel, rerun the data cell, and check that **Jupyter: Enable Kernel Completions** is enabled if suggestions are missing. Studio installs the helper automatically.
+In the standalone extension, open a workspace you trust and run **Data Science Notebook Assist: Set Up Live Column Suggestions**. Run the command again when upgrading from 1.3.42 to refresh the helper in your local IPython profile. Restart the notebook kernel, rerun the data cell, and check that **Jupyter: Enable Kernel Completions** is enabled if suggestions are missing. Studio installs the helper automatically.
 
 With a table named `df` containing a `Country` column, try `sns.barplot(data=df, x="Cou` in a code cell. Type inside the quotes to narrow the results. For `order=["US", "C`, the menu can suggest `CA` when it is a value in the selected column.
 
 ![Seaborn suggests CA for order after US has been entered](images/extension/seaborn-category-order.png)
+
+## Try the new Pandas suggestions
+
+After following the live column setup above, run this cell in a local Jupyter notebook with Pandas installed.
+
+```python
+import pandas as pd
+
+sales = pd.DataFrame({
+    "region": ["West", "West", "East", "East"],
+    "quarter": ["Q1", "Q2", "Q1", "Q2"],
+    "revenue": [100, 120, 80, 90],
+})
+```
+
+In a new cell, try each of these separately.
+
+- Type `sales.pi` to see `pivot` and `pivot_table`. Select `pivot` to insert the parentheses.
+- Type `sales.pivot(index="reg` to see the live column `region`. Start typing inside the `columns` and `values` quotes to find `quarter` and `revenue`.
+- Type `sales.pivot_table(index="region", values="revenue", aggfunc="me` to see choices such as `mean` and `median`.
+- Type `sales.groupby("region")["revenue"].pct` to see `pct_change`. Open the call and type `per` to see `periods=`.
 
 ## Follow the remaining parameters
 

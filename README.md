@@ -7,7 +7,16 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Download the standalone extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.42/Data-Science-Notebook-Assist-1.3.42.vsix) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Download the standalone 1.3.43 VSIX](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.43/Data-Science-Notebook-Assist-1.3.43.vsix) · [Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+
+## Pandas improvements in 1.3.43
+
+- **Reshape tables with your own column names.** Find `pivot`, `pivot_table`, and `melt` as you type. In a local Jupyter kernel with live column suggestions set up, the menu can use your DataFrame's columns for arguments such as `index`, `columns`, and `values`.
+- **Find `pct_change` inside grouped expressions.** Type `pct` after a DataFrame, Series, or GroupBy object. Inside the call, start typing `per` to see `periods=`.
+- **See more everyday Pandas commands.** This release adds 92 entries to the suggestion catalog across Pandas functions, DataFrames, Series, and grouped objects. It adds coverage for reshaping, cleaning, rolling calculations, and summaries.
+- **Choose values and chart settings.** `pivot_table` can suggest aggregation choices such as `mean` and `median`, and Pandas bar plots now suggest `color=`.
+
+[Try the Pandas examples in a notebook](docs/installation.md#try-the-new-pandas-suggestions).
 
 ## Quick start: the standalone extension
 
@@ -16,10 +25,10 @@ Choose the package that fits your setup. Both install with **Extensions → More
 | Package | Use it when |
 | --- | --- |
 | [Offline bundle 1.4.0](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) | You want Python, a notebook kernel, and the data science libraries together on **Windows x64** or an **Apple Silicon Mac**. Download the matching platform file. |
-| [Standalone 1.3.42](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.42/Data-Science-Notebook-Assist-1.3.42.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
+| [Standalone 1.3.43](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.43/Data-Science-Notebook-Assist-1.3.43.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
 
 1. Download your VSIX from GitHub Releases and use **Install from VSIX…**. Review any publisher trust prompt.
-2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With standalone 1.3.42, use your existing Python environment and notebook kernel.
+2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With the standalone extension, use your existing Python environment and notebook kernel.
 3. Run a cell. On the offline bundle's first run, VS Code shows setup progress. To try the suggestions, type `sales.sort_values(by="revenue", ` after creating a `sales` DataFrame.
 
 **Use columns from your live DataFrame.** Run **Data Science Notebook Assist: Set Up Live Column Suggestions** once in the standalone extension. Restart your local kernel and run the cell that creates the table. Studio sets up the helper during installation. In Seaborn, `x`, `y`, and `hue` can suggest columns, while `order` and `hue_order` suggest text categories from the selected column.
