@@ -7,7 +7,15 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Download the standalone 1.3.43 VSIX](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.43/Data-Science-Notebook-Assist-1.3.43.vsix) · [Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Download the standalone 1.3.44 VSIX](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.44/Data-Science-Notebook-Assist-1.3.44.vsix) · [Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+
+## Matplotlib Axes suggestions in 1.3.44
+
+- **Explore the full public Axes API.** Type `ax.` to see methods from your installed Matplotlib, grouped by task. The test environment exposed 276 public methods, including `set_xlim`, `clear`, and `autoscale_view`.
+- **Insert parentheses with Enter or Tab.** Accept a method suggestion to get a call such as `ax.set_xlim()` with the cursor inside. Attributes such as `ax.lines` are inserted as plain names.
+- **Get the same suggestions on individual subplots.** Try an indexed axis such as `axes[0, 1]` or an axis inside a loop over `axes.flat`.
+
+[Try the Axes examples in a notebook](docs/installation.md#try-matplotlib-axes-suggestions).
 
 ## Pandas improvements in 1.3.43
 
@@ -25,7 +33,7 @@ Choose the package that fits your setup. Both install with **Extensions → More
 | Package | Use it when |
 | --- | --- |
 | [Offline bundle 1.4.0](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) | You want Python, a notebook kernel, and the data science libraries together on **Windows x64** or an **Apple Silicon Mac**. Download the matching platform file. |
-| [Standalone 1.3.43](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.43/Data-Science-Notebook-Assist-1.3.43.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
+| [Standalone 1.3.44](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.44/Data-Science-Notebook-Assist-1.3.44.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
 
 1. Download your VSIX from GitHub Releases and use **Install from VSIX…**. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With the standalone extension, use your existing Python environment and notebook kernel.

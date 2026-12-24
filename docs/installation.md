@@ -51,13 +51,33 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.43 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.43/Data-Science-Notebook-Assist-1.3.43.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.44 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.44/Data-Science-Notebook-Assist-1.3.44.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
 3. Run a cell. The first run of the offline bundle prepares the included environment. You can run cells and view interactive Plotly output offline after installation.
 
 The [notebook suggestion gallery](../README.md#see-what-the-extension-suggests) shows what the menus look like. The Studio ZIP above has its own profile, snippets, and live column completion. For more about the installation menu, see the [VS Code documentation](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#install-from-a-vsix).
+
+## Try Matplotlib Axes suggestions
+
+Open a Python notebook with Matplotlib in its active environment and run this cell.
+
+```python
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+grid_fig, axes = plt.subplots(2, 2)
+```
+
+In a new cell, try these examples separately.
+
+- Type `ax.set_xl`, select `set_xlim`, and press **Enter** or **Tab** to insert `ax.set_xlim()`. Start typing `le` inside the call to see `left=`.
+- Type `axes[0, 1].autoscale_v` and accept `autoscale_view` to insert `axes[0, 1].autoscale_view()`.
+- Inside a loop over `axes.flat`, type `axis.axhli` when the loop variable is named `axis`. The menu suggests `axhline`.
+- Select `lines` after typing `ax.lin` to insert the attribute `ax.lines`.
+
+The extension reads the public methods from your installed Matplotlib, so the exact list depends on your Matplotlib version.
 
 ## Try live columns and chart categories
 
