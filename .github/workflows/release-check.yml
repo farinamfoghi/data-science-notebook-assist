@@ -1,0 +1,35 @@
+name: Check standalone release
+on:
+  push:
+    branches: [main]
+    tags: ['v1.3.*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-bundle:
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check release tag
+        if: github.ref_type == 'tag'
+        run: python install.py --check-release "$GITHUB_REF_NAME"
+      - name: Install test dependencies
+        run: python -m pip install pytest 'pandas>=2.2,<4' 'farinam-lab[plotly]==0.4.0'
+      - name: Test release and packaged Python worker
+        run: python -m pytest -q
+      - name: Test packaged JavaScript worker lifecycle
+        run: |
+          python -m zipfile -e bundle/data-science-notebook-assist.vsix "$RUNNER_TEMP/dsna"
+          DSNA_SOURCE="$RUNNER_TEMP/dsna/extension" node --test tests/worker.test.cjs

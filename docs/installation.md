@@ -6,7 +6,7 @@ This guide takes you from the release ZIP to your first running notebook. The sc
 
 Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/) first. Keep an internet connection for the initial download of extensions and libraries.
 
-Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.0.9/Farinam-Data-Studio-v1.0.9.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook.
+Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.45/Farinam-Data-Studio-Installer-1.3.45.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.45 of Notebook Assist in the separate Studio profile.
 
 ![The extracted release folder containing Install on Mac.command, Install on Windows.cmd, install.py, bundle, and examples](images/01-extracted-package.png)
 
@@ -18,7 +18,7 @@ Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/dat
 | Windows | Double-click **Install on Windows.cmd**. You can also run `py -3 install.py` from that folder. | `Open Data Studio.cmd` |
 | Linux | Open a terminal in the extracted folder and run `python3 install.py`. | `open-data-studio.sh` |
 
-Wait for the installer to print **Farinam Data Studio by Farinam Foghi is installed**. It prints the launcher path and opens a Studio window. Keep the launcher for future sessions. Its window uses the Studio interpreter, extensions, and settings.
+Wait for the installer to print **Farinam Data Studio by Farinam Foghi is installed**. It prints the launcher path and opens a Studio window. Keep the launcher for future sessions. Its window uses the Studio interpreter, extensions, and settings. If pip cannot find a compatible wheel for a newer Python version, use Python 3.13 and pass a fresh folder with `--root` when you rerun the installer.
 
 ![Recorded macOS installer output showing where to find the Studio launcher](images/02-install-complete.png)
 
@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.44 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.44/Data-Science-Notebook-Assist-1.3.44.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.45 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.45/Data-Science-Notebook-Assist-1.3.45.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -173,3 +173,11 @@ After typing `df.describe(include=`, select `"all"` to summarize every column ty
 For live column completion, run the cell that creates the DataFrame in a local Jupyter environment with column completion enabled. The example uses Seaborn with a forwarding wrapper that applies chart styles. Typing `o` inside `y="…"` offers the real `oldpeak` column from the running table.
 
 ![VS Code proposes oldpeak inside the y argument of a multiline Seaborn bar plot](images/extension/seaborn-actual-column.png)
+
+## Try Farinam Lab 0.4.0 suggestions
+
+Use a Python environment with Farinam Lab 0.4.0 installed and a local Jupyter kernel. Run a cell that imports `farinam_lab` and creates a Matplotlib or Seaborn axes. Then try these expressions in a new cell.
+
+- Type `ax.fl.setup(` to see chart options. Enter `interactive=` to see `True` and `False`.
+- Type `ax.fl.to_plotly(` to see `close_mpl=`. After `ax.fl.to_plotly().`, suggestions include Plotly figure methods.
+- With live columns configured and `df` already defined in the kernel, type `ax.fl.setup(data=df, x="` to find a column in that table.

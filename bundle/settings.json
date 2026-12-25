@@ -318,7 +318,7 @@
   "files.autoSave": "afterDelay",
   "files.autoSaveDelay": 1000,
   "editor.accessibilitySupport": "off",
-  "ruff.lineLength": 60,
+  "ruff.lineLength": 88,
   "ruff.lint.ignore": [
     "C417"
   ],

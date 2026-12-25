@@ -12,10 +12,32 @@ import shutil
 import subprocess
 import sys
 import venv
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 
 HERE = Path(__file__).resolve().parent
 BUNDLE = HERE / "bundle"
+
+
+EXTENSION_ID = "farinamfoghi.data-science-notebook-assist"
+STUDIO_RELEASE = "1.0.9"
+
+
+def extension_release(vsix: Path | None = None, expected_tag: str | None = None) -> str:
+    """Read the installer release from the same package that VS Code installs."""
+    with ZipFile(vsix or BUNDLE / "data-science-notebook-assist.vsix") as package:
+        manifest = json.loads(package.read("extension/package.json"))
+        metadata = ElementTree.fromstring(package.read("extension.vsixmanifest"))
+    identity = metadata.find(".//{*}Identity")
+    version = manifest["version"]
+    if (identity is None or manifest["publisher"] + "." + manifest["name"] != EXTENSION_ID
+            or identity.get("Publisher", "") + "." + identity.get("Id", "") != EXTENSION_ID
+            or identity.get("Version") != version):
+        raise RuntimeError("The VSIX identity or release does not match its extension manifest.")
+    if expected_tag and expected_tag != "v" + version:
+        raise RuntimeError(f"GitHub tag {expected_tag} does not match VSIX release {version}.")
+    return version
 
 
 def default_root() -> Path:
@@ -81,16 +103,17 @@ def update_settings(path: Path, python: Path) -> None:
         try:
             settings = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
-            print("Studio settings use JSONC. Review python.analysis.autoImportCompletions in VS Code.")
+            print("Keeping the existing Studio settings file, including its comments and formatting.")
             return
         defaults = {
             "python.analysis.autoImportCompletions": False,
             "chat.disableAIFeatures": True,
             "dataWrangler.startInEditModeForNotebookEntrypoints": False,
         }
-        if all(settings.get(key) == value for key, value in defaults.items()):
+        missing = {key: value for key, value in defaults.items() if key not in settings}
+        if not missing:
             return
-        settings.update(defaults)
+        settings.update(missing)
     write_json(path, settings)
 
 
@@ -151,11 +174,24 @@ def open_studio(root: Path, code: Path, target: Path | None = None) -> None:
     subprocess.run(code_command(code, root) + args, env=studio_env(root), check=True)
 
 
+def install_packages(python: Path) -> None:
+    try:
+        subprocess.run([str(python), "-m", "pip", "--disable-pip-version-check", "install",
+                        "--only-binary=:all:", "-r", str(BUNDLE / "requirements.txt")], check=True)
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(
+            "Package installation failed. If pip reports that a wheel is unavailable, "
+            "rerun the installer with Python 3.13 and a fresh --root folder. "
+            "If pip reports a network error, restore access to PyPI and retry."
+        ) from error
+
+
 def install(root: Path, code: Path) -> Path:
     if not BUNDLE.is_dir():
         raise RuntimeError("Extract the entire ZIP before running install.py.")
     if sys.version_info < (3, 11):
         raise RuntimeError("Use Python 3.11 or newer. Python 3.13 was tested with this kit.")
+    release = extension_release()
     root.mkdir(parents=True, exist_ok=True)
     environment = root / "python"
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -163,8 +199,7 @@ def install(root: Path, code: Path) -> Path:
         print("Creating the Studio Python environment...", flush=True)
         venv.EnvBuilder(with_pip=True).create(environment)
     print("Installing Python packages...", flush=True)
-    subprocess.run([str(python), "-m", "pip", "--disable-pip-version-check", "install",
-                    "--only-binary=:all:", "-r", str(BUNDLE / "requirements.txt")], check=True)
+    install_packages(python)
 
     user = root / "vscode" / "User"
     update_settings(user / "settings.json", python)
@@ -201,18 +236,22 @@ def install(root: Path, code: Path) -> Path:
 
     shutil.copyfile(HERE / "LICENSE", root / "Farinam Data Studio License.txt")
     launcher = write_launcher(root)
-    write_json(root / "installation.json", {"code": str(code), "studio": 1, "release": "1.0.9"})
+    write_json(root / "installation.json", {"code": str(code), "studio": 1, "studio_release": STUDIO_RELEASE, "release": release})
     return launcher
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-release", metavar="TAG", help="Check the packaged extension against its GitHub tag.")
     parser.add_argument("--root", type=Path, default=default_root())
     parser.add_argument("--code", type=Path)
     parser.add_argument("--open", action="store_true", help="Open the installed Studio without reinstalling.")
     parser.add_argument("--no-open", action="store_true", help="Install without opening a window.")
     parser.add_argument("target", type=Path, nargs="?", help="Optional notebook, file, or folder to open.")
     args = parser.parse_args()
+    if args.check_release:
+        print(extension_release(expected_tag=args.check_release))
+        return
     root = args.root.expanduser().resolve()
     if args.open:
         marker = root / "installation.json"

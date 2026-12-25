@@ -8,7 +8,6 @@ import textwrap
 import tokenize
 from functools import lru_cache
 
-from IPython.core.completer import SimpleCompletion, context_matcher
 
 
 _MARKER = "__farinam_ipython_column_cursor_794a__"
@@ -30,6 +29,8 @@ _COLUMN_KEYWORDS = {
     "pivot": {"index", "columns", "values"},
     "pivot_table": {"index", "columns", "values"},
     "melt": {"id_vars", "value_vars"},
+    "wide_to_long": {"i"},
+    "resample": {"on"},
     "set_index": {"keys"},
     "filter": {"items"},
     "explode": {"column"},
@@ -45,12 +46,19 @@ _COLUMN_KEYWORDS = {
 }
 _POSITIONAL_COLUMNS = {
     "sort_values": "by", "groupby": "by", "query": "expr", "eval": "expr",
-    "drop_duplicates": "subset", "duplicated": "subset", "melt": "id_vars",
+    "drop_duplicates": "subset", "duplicated": "subset",
     "set_index": "keys", "filter": "items", "explode": "column", "value_counts": "subset",
     "hist": "column", "boxplot": "column", "astype": "dtype", "fillna": "value",
 }
-_MODULE_TABLE_FUNCTIONS = {"merge", "merge_ordered", "merge_asof", "pivot", "pivot_table", "melt", "get_dummies"}
+_MODULE_TABLE_FUNCTIONS = {
+    "merge", "merge_ordered", "merge_asof", "pivot", "pivot_table", "melt", "wide_to_long", "get_dummies",
+}
 _COLUMN_MAPPINGS = {"rename", "astype", "fillna"}
+_RESHAPE_POSITIONAL_COLUMNS = {
+    "pivot_table": {0: "values", 1: "index", 2: "columns"},
+    "melt": {0: "id_vars", 1: "value_vars"},
+    "wide_to_long": {1: "i"},
+}
 
 
 _PLOTLY_COLUMNS = frozenset({
@@ -81,7 +89,7 @@ _MATPLOTLIB_COLUMNS = {
     "boxplot": ({"x", "tick_labels"}, 1), "violinplot": ({"dataset"}, 1),
 }
 _BARE_CHART_VALUE = re.compile(r"(?:^|[(,])\s*([A-Za-z_]\w*)\s*=\s*([^\W\d]\w*|)$")
-_CHART_COLUMN_KEYS = _PLOTLY_COLUMNS | _SEABORN_COLUMNS | _OBJECT_COLUMNS | frozenset(
+_CHART_COLUMN_KEYS = _PLOTLY_COLUMNS | _SEABORN_COLUMNS | _OBJECT_COLUMNS | {"id_col"} | frozenset(
     key for keys, _ in _MATPLOTLIB_COLUMNS.values() for key in keys
 )
 
@@ -204,7 +212,10 @@ def _method_columns(node, cursor, namespace, frame_type):
     keywords = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
     is_merge = method in {"merge", "merge_ordered", "merge_asof"}
     if module_method:
-        table = node.args[0] if node.args else keywords.get("left" if is_merge else "data")
+        table_key = {
+            "melt": "frame", "wide_to_long": "df",
+        }.get(method, "left" if is_merge else "data")
+        table = node.args[0] if node.args else keywords.get(table_key)
         positional = node.args[1:]
     else:
         table = node.func.value
@@ -238,6 +249,9 @@ def _method_columns(node, cursor, namespace, frame_type):
             _field_is_cursor(positional[0], cursor, mapping=method in _COLUMN_MAPPINGS)
         ):
             target = _POSITIONAL_COLUMNS[method]
+    if target is None:
+        target = next((name for index, name in _RESHAPE_POSITIONAL_COLUMNS.get(method, {}).items()
+                       if index < len(positional) and _field_is_cursor(positional[index], cursor)), None)
     axis = keywords.get("axis")
     if target is None and method in {"drop", "rename"} and isinstance(axis, ast.Constant) and (
         axis.value == "columns" or type(axis.value) is int and axis.value == 1
@@ -317,6 +331,51 @@ def _category_order_labels(keywords, key, cursor, table, namespace, frame_type):
     return [value for value in values[:4096] if type(value) is str and value not in selected], False
 
 
+def _lab_columns(node, cursor, namespace, frame_type, lab):
+    kwargs = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
+    func = node.func
+    table, keys = None, ()
+    directly_imported = (
+        isinstance(func, ast.Name) and vars(lab).get("show") is not None and
+        namespace.get(func.id) is vars(lab)["show"]
+    )
+    if directly_imported or (isinstance(func, ast.Attribute) and func.attr == "show" and
+                             isinstance(func.value, ast.Name) and namespace.get(func.value.id) is lab):
+        table, keys = kwargs.get("data", node.args[0] if node.args else None), ("x", "y", "hue")
+        for value in node.args[1:4]:
+            if _field_is_cursor(value, cursor):
+                return _named_columns(table, namespace, frame_type), False
+    elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Attribute):
+        proxy = func.value
+        if isinstance(proxy.value, ast.Name) and namespace.get(proxy.value.id) is lab:
+            facade = proxy.attr
+            # The fast path also works before the lazy facade has imported the plotting library.
+            if facade == "sns" and func.attr in {
+                "barplot", "countplot", "lineplot", "scatterplot", "boxplot", "histplot", "ecdfplot",
+                "regplot", "pointplot", "kdeplot", "violinplot", "boxenplot", "stripplot", "swarmplot",
+                "relplot", "displot", "catplot", "jointplot", "lmplot",
+            }:
+                table, keys = kwargs.get("data", node.args[0] if node.args else None), ("x", "y", "hue")
+        if func.attr == "setup":
+            receiver = func.value
+            if receiver.attr == "fl":
+                chart = receiver.value
+                instance = namespace.get(chart.id) if isinstance(chart, ast.Name) else None
+                owner = type(instance)
+                flavor = owner.__module__.split(".")[0]
+                if flavor in {"matplotlib", "plotly", "seaborn", "farinam_lab"} and (
+                    inspect.getattr_static(owner, "fl", None) is not None
+                ):
+                    table, keys = kwargs.get("data"), ("x", "y", "hue", "id_col")
+                if isinstance(chart, ast.Call) and isinstance(chart.func, ast.Name):
+                    grid = namespace.get(chart.func.id)
+                    if (type(grid).__module__, type(grid).__name__) == ("farinam_lab.grid_api", "ChartGrid"):
+                        table, keys = kwargs.get("data"), ("x", "y", "hue", "id_col")
+    if any(key in kwargs and _field_is_cursor(kwargs[key], cursor) for key in keys):
+        return _named_columns(table, namespace, frame_type), False
+    return None
+
+
 def _chart_columns(node, cursor, namespace, frame_type):
     express = sys.modules.get("plotly.express")
     seaborn = sys.modules.get("seaborn")
@@ -324,6 +383,11 @@ def _chart_columns(node, cursor, namespace, frame_type):
     pyplot = sys.modules.get("matplotlib.pyplot")
     axes = sys.modules.get("matplotlib.axes")
     modules = (express, seaborn, objects, pyplot)
+    lab = sys.modules.get("farinam_lab")
+    if lab is not None:
+        columns = _lab_columns(node, cursor, namespace, frame_type, lab)
+        if columns is not None:
+            return columns
     module = None
     if isinstance(node.func, ast.Name):
         function = namespace.get(node.func.id)
@@ -357,7 +421,10 @@ def _chart_columns(node, cursor, namespace, frame_type):
             owner = namespace.get(receiver.value.id)
             for root, name, candidate in (("plotly", "express", express),
                                           ("seaborn", "objects", objects),
-                                          ("matplotlib", "pyplot", pyplot)):
+                                          ("matplotlib", "pyplot", pyplot),
+                                          ("farinam_lab", "sns", seaborn),
+                                          ("farinam_lab", "px", express),
+                                          ("farinam_lab", "plt", pyplot)):
                 if candidate is not None and owner is sys.modules.get(root) and receiver.attr == name:
                     module = candidate
                     break
@@ -536,6 +603,11 @@ def install(shell):
         return False
     matchers = getattr(getattr(shell, "Completer", None), "custom_matchers", None)
     if not isinstance(matchers, list):
+        return False
+
+    try:
+        from IPython.core.completer import SimpleCompletion, context_matcher
+    except ImportError:
         return False
 
     @context_matcher(priority=110, identifier="farinam.pandas-columns")
