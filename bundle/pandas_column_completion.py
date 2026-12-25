@@ -88,8 +88,26 @@ _MATPLOTLIB_COLUMNS = {
     "pie": ({"x", "labels", "explode"}, 1), "ecdf": ({"x", "weights"}, 1),
     "boxplot": ({"x", "tick_labels"}, 1), "violinplot": ({"dataset"}, 1),
 }
+_LAB_COLUMNS = {
+    # Positional order matters for helpers that accept real column names.
+    "show": ("data", "x", "y", "hue"),
+    "flag_outliers": ("df", "col", "group_col", "id_col"),
+    "boxplot_report": ("data", "value", "group"),
+    "style_table": ("df", None, "fmt", "bar_cols"),
+    "dumbbell": ("data", "y", "left", "right"),
+    "pareto": ("data", "x", "y"),
+}
+_LAB_EXTRA_COLUMNS = {"boxplot_report": {"hue", "id_col"}}
+_LAB_GROUP_KEYS = {"color", "bar_color", "point_color", "line_color", "box_color",
+                   "focus", "show_marker", "x_marker", "y_marker"}
+_LAB_COLOR_VALUES = ("green", "red", "blue", "orange", "purple", "teal", "gold", "pink", "grey",
+                     "good", "bad", "up", "down", "warn")
+_LAB_MARK_TOKENS = ("name", "value", "x", "y")
+
 _BARE_CHART_VALUE = re.compile(r"(?:^|[(,])\s*([A-Za-z_]\w*)\s*=\s*([^\W\d]\w*|)$")
-_CHART_COLUMN_KEYS = _PLOTLY_COLUMNS | _SEABORN_COLUMNS | _OBJECT_COLUMNS | {"id_col"} | frozenset(
+_CHART_COLUMN_KEYS = _PLOTLY_COLUMNS | _SEABORN_COLUMNS | _OBJECT_COLUMNS | {
+    "id_col", "group", "group_col", "bar_cols", "left", "right", "value",
+} | frozenset(
     key for keys, _ in _MATPLOTLIB_COLUMNS.values() for key in keys
 )
 
@@ -331,52 +349,212 @@ def _category_order_labels(keywords, key, cursor, table, namespace, frame_type):
     return [value for value in values[:4096] if type(value) is str and value not in selected], False
 
 
-def _lab_columns(node, cursor, namespace, frame_type, lab):
-    kwargs = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
-    func = node.func
-    table, keys = None, ()
-    directly_imported = (
-        isinstance(func, ast.Name) and vars(lab).get("show") is not None and
-        namespace.get(func.id) is vars(lab)["show"]
-    )
-    if directly_imported or (isinstance(func, ast.Attribute) and func.attr == "show" and
-                             isinstance(func.value, ast.Name) and namespace.get(func.value.id) is lab):
-        table, keys = kwargs.get("data", node.args[0] if node.args else None), ("x", "y", "hue")
-        for value in node.args[1:4]:
-            if _field_is_cursor(value, cursor):
-                return _named_columns(table, namespace, frame_type), False
-    elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Attribute):
-        proxy = func.value
-        if isinstance(proxy.value, ast.Name) and namespace.get(proxy.value.id) is lab:
-            facade = proxy.attr
-            # The fast path also works before the lazy facade has imported the plotting library.
-            if facade == "sns" and func.attr in {
-                "barplot", "countplot", "lineplot", "scatterplot", "boxplot", "histplot", "ecdfplot",
-                "regplot", "pointplot", "kdeplot", "violinplot", "boxenplot", "stripplot", "swarmplot",
-                "relplot", "displot", "catplot", "jointplot", "lmplot",
-            }:
-                table, keys = kwargs.get("data", node.args[0] if node.args else None), ("x", "y", "hue")
-        if func.attr == "setup":
-            receiver = func.value
-            if receiver.attr == "fl":
-                chart = receiver.value
-                instance = namespace.get(chart.id) if isinstance(chart, ast.Name) else None
-                owner = type(instance)
-                flavor = owner.__module__.split(".")[0]
-                if flavor in {"matplotlib", "plotly", "seaborn", "farinam_lab"} and (
-                    inspect.getattr_static(owner, "fl", None) is not None
-                ):
-                    table, keys = kwargs.get("data"), ("x", "y", "hue", "id_col")
-                if isinstance(chart, ast.Call) and isinstance(chart.func, ast.Name):
-                    grid = namespace.get(chart.func.id)
-                    if (type(grid).__module__, type(grid).__name__) == ("farinam_lab.grid_api", "ChartGrid"):
-                        table, keys = kwargs.get("data"), ("x", "y", "hue", "id_col")
-    if any(key in kwargs and _field_is_cursor(kwargs[key], cursor) for key in keys):
-        return _named_columns(table, namespace, frame_type), False
+def _lab_public_call(func, namespace, lab):
+    if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+        if namespace.get(func.value.id) is lab:
+            return func.attr
+    if isinstance(func, ast.Name):
+        function = namespace.get(func.id)
+        return next((name for name in _LAB_COLUMNS if function is not None
+                     and vars(lab).get(name) is function), None)
     return None
 
 
-def _chart_columns(node, cursor, namespace, frame_type):
+def _lab_bound_columns(name, node, keywords, cursor, namespace, frame_type):
+    positional = _LAB_COLUMNS[name]
+    args = {**{key: arg for key, arg in zip(positional, node.args) if key}, **keywords}
+    for key in set(positional[1:]) | _LAB_EXTRA_COLUMNS.get(name, set()):
+        if key in args and _field_is_cursor(args[key], cursor, mapping=key == "fmt"):
+            return _named_columns(args.get(positional[0]), namespace, frame_type), False
+    if name in {"dumbbell", "pareto", "show"} and "focus" in keywords:
+        focus = keywords["focus"]
+        if _field_is_cursor(focus, cursor, mapping=True):
+            labels = _lab_group_names(None, {**args, "data": args.get(positional[0])}, namespace, frame_type)
+            return labels, False
+    return None
+
+
+def _lab_group_names(chart, keywords, namespace, frame_type):
+    table = keywords.get("data")
+    frame = _named_frame(table, namespace, frame_type) if isinstance(table, ast.Name) else None
+    if frame is not None:
+        names = []
+        columns = list(frame.columns)
+        for key in ("hue", "x", "y"):
+            field = keywords.get(key)
+            if isinstance(field, ast.Constant) and type(field.value) is str and columns.count(field.value) == 1:
+                series = frame.iloc[:4096, columns.index(field.value)]
+                labels = series.cat.categories if isinstance(series.dtype, sys.modules["pandas"].CategoricalDtype) else series
+                names.extend(label for label in labels[:4096] if type(label) is str)
+        if names:
+            return names
+    # Matplotlib's category units and legend retain the actual plotted names.
+    axes_module = sys.modules.get("matplotlib.axes")
+    if axes_module is not None and type(chart) is axes_module.Axes:
+        names = []
+        category = sys.modules.get("matplotlib.category")
+        if category is not None:
+            for axis in (chart.xaxis, chart.yaxis):
+                if type(axis.units) is category.UnitData:
+                    names.extend(axis.units._mapping)
+        legend = chart.get_legend()
+        if legend is not None:
+            names.extend(label.get_text() for label in legend.get_texts())
+        return [label for label in names if type(label) is str and label]
+    plotly = sys.modules.get("plotly.graph_objs._figure")
+    if plotly is not None and type(chart) is plotly.Figure:
+        labels = []
+        for trace in chart.data[:32]:
+            if trace.name:
+                labels.append(trace.name)
+            for role in ("x", "y", "labels"):
+                values = getattr(trace, role, None)
+                if values is not None:
+                    labels.extend(value for value in values[:256] if type(value) is str)
+        return labels
+    return []
+
+
+def _lab_marker_tokens(chart, group):
+    axes = sys.modules.get("matplotlib.axes")
+    if axes is None or type(chart) is not axes.Axes:
+        return _LAB_MARK_TOKENS
+    groups = _lab_group_names(chart, {}, {}, None)
+    if not isinstance(group, ast.Constant) or group.value not in groups:
+        return _LAB_MARK_TOKENS
+    numpy = sys.modules.get("numpy")
+    if numpy is None:
+        return _LAB_MARK_TOKENS
+    lines = [line for line in chart.lines if line.get_label() == group.value]
+    if len(lines) == 1:
+        points = lines[0].get_xydata()
+        if len(points) and numpy.isfinite(points).all():
+            return (*_LAB_MARK_TOKENS, "max", "min", "mean", "median", "n", "delta")
+    bars = [container.datavalues for container in chart.containers
+            if type(container).__name__ == "BarContainer" and container.datavalues is not None]
+    if bars:
+        values = numpy.concatenate(bars)
+        if len(values) and numpy.isfinite(values).all():
+            fields = (*_LAB_MARK_TOKENS, "max", "min", "mean", "median")
+            return (*fields, "pct") if values.min() >= 0 and values.sum() > 0 else fields
+    return _LAB_MARK_TOKENS
+
+
+def _lab_mapping_value(fragment, key, chart, group):
+    if key == "show_marker":
+        place = re.search(r"(?<!\{)\{([a-z_]*)$", fragment, re.I)
+        if place:
+            return [fragment[:place.start(1)] + name + "}" for name in _lab_marker_tokens(chart, group)]
+    if key in {"color", "bar_color", "point_color", "line_color", "box_color", "focus",
+               "x_marker", "y_marker"}:
+        return _LAB_COLOR_VALUES
+    if key in {"horiz_line", "vert_line", "ref"}:
+        return ("mean", "median")
+    return None
+
+
+def _lab_controls(chart, keywords, cursor, namespace, frame_type, fragment):
+    for key, argument in keywords.items():
+        if isinstance(argument, ast.Dict):
+            group = next((name for name, value in zip(argument.keys, argument.values) if value is cursor), None)
+            if group is not None:
+                result = _lab_mapping_value(fragment, key, chart, group)
+                if result is not None:
+                    return result, False
+        if key not in _LAB_GROUP_KEYS or not _field_is_cursor(argument, cursor, mapping=True):
+            continue
+        if isinstance(argument, ast.Dict):
+            provided = argument.keys
+        elif isinstance(argument, (ast.List, ast.Tuple)):
+            provided = argument.elts
+        elif key in {"focus", "show_marker", "x_marker", "y_marker"}:
+            provided = ()
+        else:
+            continue
+        used = {value.value for value in provided if isinstance(value, ast.Constant) and type(value.value) is str
+                and value is not cursor}
+        groups = _lab_group_names(chart, keywords, namespace, frame_type)
+        if key in {"show_marker", "x_marker", "y_marker"}:
+            groups = ["max", "min", *(["outliers"] if key == "show_marker" else []), *groups]
+        return [name for name in groups if name not in used], False
+    return None
+
+
+def _live_lab_grid(node, namespace):
+    if not isinstance(node, ast.Name):
+        return None
+    grid = namespace.get(node.id)
+    module = sys.modules.get("farinam_lab.grid_api")
+    return grid if module is not None and type(grid) is module.ChartGrid else None
+
+
+def _grid_panel(grid, call):
+    if call.keywords:
+        coordinates = {kw.arg: kw.value for kw in call.keywords}
+        args = [coordinates.get("row"), coordinates.get("col")]
+    else:
+        args = call.args
+    if not all(isinstance(arg, ast.Constant) for arg in args):
+        return None
+    if len(args) == 1 and type(args[0].value) is str:
+        return grid._names.get(args[0].value)
+    positions = [arg.value - 1 for arg in args if type(arg.value) is int and arg.value > 0]
+    if len(positions) != len(args):
+        return None
+    try:
+        if len(positions) == 1:
+            return grid._panels[positions[0]]
+        if len(positions) == 2:
+            return grid._cells[positions[0]][positions[1]]
+    except IndexError:
+        return None
+    return None
+
+
+def _lab_columns(node, cursor, namespace, frame_type, lab, fragment):
+    kwargs = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
+    func = node.func
+    name = _lab_public_call(func, namespace, lab)
+    if name in _LAB_COLUMNS:
+        return _lab_bound_columns(name, node, kwargs, cursor, namespace, frame_type)
+    grid = _live_lab_grid(func, namespace)
+    if grid is not None and len(node.args) == 1 and node.args[0] is cursor:
+        return list(grid._names), False
+    if not isinstance(func, ast.Attribute) or not isinstance(func.value, ast.Attribute):
+        return None
+    receiver = func.value
+    if receiver.attr == "sns" and isinstance(receiver.value, ast.Name) and namespace.get(receiver.value.id) is lab:
+        if func.attr in {"barplot", "countplot", "lineplot", "scatterplot", "boxplot", "histplot", "ecdfplot",
+                         "regplot", "pointplot", "kdeplot", "violinplot", "boxenplot", "stripplot", "swarmplot",
+                         "relplot", "displot", "catplot", "jointplot", "lmplot"}:
+            table = kwargs.get("data", node.args[0] if node.args else None)
+            for key in ("x", "y", "hue"):
+                if key in kwargs and _field_is_cursor(kwargs[key], cursor):
+                    return _named_columns(table, namespace, frame_type), False
+            controls = dict(kwargs, data=table)
+            return _lab_controls(None, controls, cursor, namespace, frame_type, fragment)
+    if func.attr != "setup" or receiver.attr != "fl":
+        return None
+    chart = receiver.value
+    instance = namespace.get(chart.id) if isinstance(chart, ast.Name) else None
+    owner = type(instance)
+    bound = owner.__module__.split(".")[0] in {"matplotlib", "plotly", "seaborn", "farinam_lab"} and (
+        inspect.getattr_static(owner, "fl", None) is not None
+    )
+    if isinstance(chart, ast.Call):
+        grid = _live_lab_grid(chart.func, namespace)
+        if grid is not None:
+            bound = True
+            instance = _grid_panel(grid, chart)
+    if bound:
+        for key in ("x", "y", "hue", "id_col"):
+            if key in kwargs and _field_is_cursor(kwargs[key], cursor):
+                return _named_columns(kwargs.get("data"), namespace, frame_type), False
+        return _lab_controls(instance, kwargs, cursor, namespace, frame_type, fragment)
+    return None
+
+
+def _chart_columns(node, cursor, namespace, frame_type, fragment):
     express = sys.modules.get("plotly.express")
     seaborn = sys.modules.get("seaborn")
     objects = sys.modules.get("seaborn.objects")
@@ -385,7 +563,7 @@ def _chart_columns(node, cursor, namespace, frame_type):
     modules = (express, seaborn, objects, pyplot)
     lab = sys.modules.get("farinam_lab")
     if lab is not None:
-        columns = _lab_columns(node, cursor, namespace, frame_type, lab)
+        columns = _lab_columns(node, cursor, namespace, frame_type, lab, fragment)
         if columns is not None:
             return columns
     module = None
@@ -471,7 +649,7 @@ def _chart_columns(node, cursor, namespace, frame_type):
     return None
 
 
-def _context_columns(tree, namespace, frame_type, chart_only=False):
+def _context_columns(tree, namespace, frame_type, chart_only=False, fragment=''):
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
     cursor = next((node for node in parents if isinstance(node, ast.Constant)
                    and node.value == _MARKER), None)
@@ -489,7 +667,7 @@ def _context_columns(tree, namespace, frame_type, chart_only=False):
                 receiver = receiver.value
             return _named_columns(receiver, namespace, frame_type), False
         if isinstance(node, ast.Call):
-            chart = _chart_columns(node, cursor, namespace, frame_type)
+            chart = _chart_columns(node, cursor, namespace, frame_type, fragment)
             if chart is not None:
                 return chart
             return None if chart_only else _method_columns(node, cursor, namespace, frame_type)
@@ -553,7 +731,7 @@ def column_matches(source, namespace, following=""):
     if probe is None:
         return None
     tree, fragment, quote = probe
-    resolved = _context_columns(tree, namespace, pandas.DataFrame, chart_only=bare)
+    resolved = _context_columns(tree, namespace, pandas.DataFrame, chart_only=bare, fragment=fragment)
     if resolved is None or resolved[0] is None:
         return None
     columns, query = resolved

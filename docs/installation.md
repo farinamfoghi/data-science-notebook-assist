@@ -6,7 +6,7 @@ This guide takes you from the release ZIP to your first running notebook. The sc
 
 Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/) first. Keep an internet connection for the initial download of extensions and libraries.
 
-Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.45/Farinam-Data-Studio-Installer-1.3.45.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.45 of Notebook Assist in the separate Studio profile.
+Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.46/Farinam-Data-Studio-Installer-1.3.46.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.46 of Notebook Assist in the separate Studio profile.
 
 ![The extracted release folder containing Install on Mac.command, Install on Windows.cmd, install.py, bundle, and examples](images/01-extracted-package.png)
 
@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.45 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.45/Data-Science-Notebook-Assist-1.3.45.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.46 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.46/Data-Science-Notebook-Assist-1.3.46.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -174,10 +174,30 @@ For live column completion, run the cell that creates the DataFrame in a local J
 
 ![VS Code proposes oldpeak inside the y argument of a multiline Seaborn bar plot](images/extension/seaborn-actual-column.png)
 
-## Try Farinam Lab 0.4.0 suggestions
+## Try Farinam Lab 0.4.2 suggestions
 
-Use a Python environment with Farinam Lab 0.4.0 installed and a local Jupyter kernel. Run a cell that imports `farinam_lab` and creates a Matplotlib or Seaborn axes. Then try these expressions in a new cell.
+Use a local Jupyter kernel with [Farinam Lab 0.4.2](https://pypi.org/project/farinam-lab/0.4.2/). In the standalone extension, run **Data Science Notebook Assist: Set Up Live Column Suggestions** from the Command Palette, restart the kernel, and run this cell.
 
-- Type `ax.fl.setup(` to see chart options. Enter `interactive=` to see `True` and `False`.
-- Type `ax.fl.to_plotly(` to see `close_mpl=`. After `ax.fl.to_plotly().`, suggestions include Plotly figure methods.
-- With live columns configured and `df` already defined in the kernel, type `ax.fl.setup(data=df, x="` to find a column in that table.
+```python
+import farinam_lab as fl
+import matplotlib.pyplot as plt
+import pandas as pd
+
+sales = pd.DataFrame({"region": ["West", "East"], "revenue": [2, 4]})
+_, ax = plt.subplots()
+ax.bar(sales["region"], sales["revenue"])
+grid = fl.grid("AB / CC")
+```
+
+In a new cell, type one of these fragments and pause for the suggestion list.
+
+| Type | Look for |
+| --- | --- |
+| `fl.flag_outliers(sales, col="rev` | `revenue`, read from the table in the kernel |
+| `fl.style_table(sales, bar_cols=["rev` | `revenue` inside the list |
+| `ax.fl.setup(bar_color={"Ea` | `East`, one of the plotted categories |
+| `ax.fl.setup(bar_color=` | **Set a color by group**. Select it and use **Tab** to edit the category and color. |
+| `ax.fl.setup(x_lim="ze` | `zero` for the linear Matplotlib axis |
+| `grid("B` | Panel `B` from the mosaic |
+
+Try `ax.fl.to_plotly().` to see methods on the converted Plotly figure. For a Plotly chart, the legend suggestions follow the Plotly settings accepted by Farinam Lab.
