@@ -6,7 +6,7 @@ This guide takes you from the release ZIP to your first running notebook. The sc
 
 Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/) first. Keep an internet connection for the initial download of extensions and libraries.
 
-Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.46/Farinam-Data-Studio-Installer-1.3.46.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.46 of Notebook Assist in the separate Studio profile.
+Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.49/Farinam-Data-Studio-Installer-1.3.49.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.49 of Notebook Assist in the separate Studio profile.
 
 ![The extracted release folder containing Install on Mac.command, Install on Windows.cmd, install.py, bundle, and examples](images/01-extracted-package.png)
 
@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.46 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.46/Data-Science-Notebook-Assist-1.3.46.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.49 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.49/Data-Science-Notebook-Assist-1.3.49.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -174,9 +174,37 @@ For live column completion, run the cell that creates the DataFrame in a local J
 
 ![VS Code proposes oldpeak inside the y argument of a multiline Seaborn bar plot](images/extension/seaborn-actual-column.png)
 
+## Try Farinam Lab ranked suggestions
+
+Use Notebook Assist 1.3.49 and install the optional [Farinam Lab 0.5.0 package](https://pypi.org/project/farinam-lab/0.5.0/) in your notebook's Python environment. In VS Code, run **Data Science Notebook Assist: Set Up Live Column Suggestions** from the Command Palette, restart the local kernel, and run this cell.
+
+```python
+import farinam_lab as fl
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+_, box = plt.subplots()
+sns.boxplot(
+    x=["East"] * 4 + ["West"] * 4,
+    y=[2, 4, 5, 7, 3, 5, 6, 9],
+    ax=box,
+)
+```
+
+In a new cell, try these fragments separately. Pause as you type to see the suggestions.
+
+| Type | Look for |
+| --- | --- |
+| `t = fl.g` | `grid` at the top. Press **Tab** to insert `t = fl.grid()`. |
+| `box.fl.setup(show_marker=["lower whisker", ` | `upper whisker` first, then `median`, `q1`, `q3`, and `outliers`. |
+| `box.fl.setup(show_marker=["East", ` | `West` first, followed by the available box plot markers. |
+| `box.fl.setup(color={` | The plotted group names `East` and `West` as keys for the color mapping. |
+
+The marker menu shows up to 10 matching choices. Type the first few characters of a group name to narrow the results.
+
 ## Try Farinam Lab 0.4.2 suggestions
 
-These examples document the original 1.3.46 integration with Farinam Lab 0.4.2, which is no longer downloadable from PyPI. See the [current Farinam Lab package](https://pypi.org/project/farinam-lab/) for available versions. The current 0.5.0 library API has been checked for selected examples, but extension completion against 0.5.0 has not yet been verified.
+These examples document the original 1.3.46 integration with Farinam Lab 0.4.2. That version is no longer downloadable from PyPI. For the verified 0.5.0 setup, see [the ranked suggestions above](#try-farinam-lab-ranked-suggestions).
 
 For the original integration, use a local Jupyter kernel. In the standalone extension, run **Data Science Notebook Assist: Set Up Live Column Suggestions** from the Command Palette, restart the kernel, and run this cell.
 

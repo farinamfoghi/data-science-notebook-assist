@@ -7,6 +7,7 @@ import sys
 import textwrap
 import tokenize
 from functools import lru_cache
+from importlib import import_module
 
 
 
@@ -98,16 +99,23 @@ _LAB_COLUMNS = {
     "pareto": ("data", "x", "y"),
 }
 _LAB_EXTRA_COLUMNS = {"boxplot_report": {"hue", "id_col"}}
-_LAB_GROUP_KEYS = {"color", "bar_color", "point_color", "line_color", "box_color",
-                   "focus", "show_marker", "x_marker", "y_marker"}
-_LAB_COLOR_VALUES = ("green", "red", "blue", "orange", "purple", "teal", "gold", "pink", "grey",
-                     "good", "bad", "up", "down", "warn")
+_LAB_COLOR_KEYS = {"color", "bar_color", "point_color", "line_color", "box_color"}
+_LAB_GROUP_KEYS = _LAB_COLOR_KEYS | {"focus", "show_marker", "x_marker", "y_marker"}
+_LAB_COMPOUND_KEYS = _LAB_GROUP_KEYS | {"palette", "order", "hue_order", "bar_cols", "fmt", "horiz_line", "vert_line", "ref"}
+_LAB_BARE_ELEMENT = re.compile(r"(?:[\[{,:])\s*([^\W\d]\w*|)$")
+_LAB_PLAIN_COLORS = ("green", "red", "blue", "orange", "purple", "teal", "gold", "pink", "grey", "gray")
+_LAB_COLOR_VALUES = (*_LAB_PLAIN_COLORS, "good", "bad", "up", "down", "warn")
+_PLOTLY_SPANS = {"add_hrect", "add_vrect"}
+_PLOTLY_SPAN_COLORS = {"fillcolor", "line_color"}
+_MATPLOTLIB_SPANS = {"axhspan", "axvspan"}
+_MATPLOTLIB_SPAN_COLORS = {"facecolor", "edgecolor", "color"}
+
 _LAB_MARK_TOKENS = ("name", "value", "x", "y")
 
 _BARE_CHART_VALUE = re.compile(r"(?:^|[(,])\s*([A-Za-z_]\w*)\s*=\s*([^\W\d]\w*|)$")
 _CHART_COLUMN_KEYS = _PLOTLY_COLUMNS | _SEABORN_COLUMNS | _OBJECT_COLUMNS | {
     "id_col", "group", "group_col", "bar_cols", "left", "right", "value",
-} | frozenset(
+} | _PLOTLY_SPAN_COLORS | _MATPLOTLIB_SPAN_COLORS | frozenset(
     key for keys, _ in _MATPLOTLIB_COLUMNS.values() for key in keys
 )
 
@@ -151,7 +159,14 @@ def _probe(source, following=""):
                     quote_end = re.match(r"(?:[^" + re.escape(quote) + r"\\\n]|\\.)*" + re.escape(quote), following)
                     if quote_end:
                         try:
-                            actual = ast.parse(textwrap.dedent(prefix + following[quote_end.end():]).lstrip())
+                            rest = following[quote_end.end():]
+                            actual = ast.parse(textwrap.dedent(prefix + rest).lstrip())
+                            if stack and stack[-1] == "}" and any(
+                                isinstance(node, ast.Set) and any(
+                                    isinstance(elt, ast.Constant) and elt.value == _MARKER for elt in node.elts)
+                                for node in ast.walk(actual)
+                            ):
+                                actual = ast.parse(textwrap.dedent(prefix + ": None" + rest).lstrip())
                             return actual, fragment, quote
                         except SyntaxError:
                             pass
@@ -360,21 +375,111 @@ def _lab_public_call(func, namespace, lab):
     return None
 
 
+def _selected_strings(entries, cursor):
+    return {entry.value for entry in entries if isinstance(entry, ast.Constant)
+            and entry is not cursor and type(entry.value) is str}
+
+
 def _lab_bound_columns(name, node, keywords, cursor, namespace, frame_type):
     positional = _LAB_COLUMNS[name]
     args = {**{key: arg for key, arg in zip(positional, node.args) if key}, **keywords}
     for key in set(positional[1:]) | _LAB_EXTRA_COLUMNS.get(name, set()):
         if key in args and _field_is_cursor(args[key], cursor, mapping=key == "fmt"):
-            return _named_columns(args.get(positional[0]), namespace, frame_type), False
-    if name in {"dumbbell", "pareto", "show"} and "focus" in keywords:
-        focus = keywords["focus"]
-        if _field_is_cursor(focus, cursor, mapping=True):
-            labels = _lab_group_names(None, {**args, "data": args.get(positional[0])}, namespace, frame_type)
-            return labels, False
+            frame = _named_frame(args.get(positional[0]), namespace, frame_type)
+            if frame is None:
+                return None, False
+            argument = args[key]
+            if key == "bar_cols":
+                columns = frame.select_dtypes(include="number").columns
+            else:
+                columns = frame.columns
+            siblings = argument.elts if isinstance(argument, (ast.List, ast.Tuple)) else \
+                argument.keys if isinstance(argument, ast.Dict) else ()
+            used = _selected_strings(siblings, cursor)
+            return [column for column in columns if type(column) is str and column not in used], False
+    if name == "boxplot_report" and any(_field_is_cursor(args.get(key), cursor) for key in ("order", "hue_order")):
+        field = "hue" if _field_is_cursor(args.get("hue_order"), cursor) else "group"
+        order = args["hue_order" if field == "hue" else "order"]
+        labels = _lab_group_names(None, {"data": args.get("data"), field if field == "hue" else "x": args.get(field)},
+                                  namespace, frame_type)
+        used = _selected_strings(order.elts, cursor) if isinstance(order, (ast.List, ast.Tuple)) else set()
+        return [label for label in labels if label not in used], False
+    if name in {"dumbbell", "pareto", "show"}:
+        controls = {key: args[key] for key in ("x", "y", "hue", "focus", "ref") if key in args}
+        return _lab_controls(None, {**controls, "data": args.get(positional[0])}, cursor, namespace, frame_type, fragment="")
     return None
 
 
+def _lab_parent_panels(chart):
+    grid = sys.modules.get("farinam_lab.grid_api")
+    if grid is not None and type(chart) is grid.ChartGrid:
+        return chart._panels
+    figure = sys.modules.get("matplotlib.figure")
+    if figure is not None and type(chart) is figure.Figure:
+        return chart.axes
+    seaborn = sys.modules.get("seaborn.axisgrid")
+    if seaborn is not None and type(chart) in (seaborn.FacetGrid, seaborn.PairGrid, seaborn.JointGrid):
+        return chart.figure.axes
+    return None
+
+
+def _lab_panel_names(panel, kind, semantics):
+    # Avoid gathering all rendered points from a large collection while typing.
+    if kind in {"scatter", "categorical"}:
+        offsets = (getattr(collection, "_offsets", None) for collection in panel.collections)
+        if sum(len(points) for points in offsets if points is not None) > 4096:
+            return []
+    if kind in {"line", "point"} and sum(len(line.get_xdata()) for line in panel.lines) > 4096:
+        return []
+    if kind in {"bar", "count"} and sum(len(container) for container in panel.containers) > 4096:
+        return []
+    names = list(semantics.groups(panel, kind))
+    if kind in {"bar", "count"}:
+        names.extend(semantics.bar_hue_groups(panel)[0])
+    return names
+
+
+def _lab_shared_panel_names(panels, accessor_kind):
+    """Grid defaults apply to each populated panel, so only offer common names."""
+    axes = sys.modules.get("matplotlib.axes")
+    if axes is None or len(panels) > 40 or (semantics := _lab_native_semantics()) is None:
+        return []
+    shared = None
+    for panel in panels:
+        if type(panel) is not axes.Axes:
+            return []
+        try:
+            kind = semantics.infer(panel)
+            if kind is None:
+                continue
+            names = _lab_panel_names(panel, accessor_kind or kind, semantics)
+        except (AttributeError, TypeError, ValueError, IndexError):
+            return []
+        if shared is None:
+            shared = names
+        else:
+            allowed = set(names)
+            shared = [name for name in shared if name in allowed]
+        if not shared:
+            break
+    return shared or []
+
+
+@lru_cache(maxsize=1)
+def _lab_native_semantics():
+    # Matplotlib charts can already exist before the first Farinam Lab styling call.
+    try:
+        return import_module("farinam_lab.native_semantics")
+    except ImportError:
+        return None
+
+
 def _lab_group_names(chart, keywords, namespace, frame_type):
+    panels = _lab_parent_panels(chart)
+    if panels is not None:
+        kind = keywords.get("kind")
+        return _lab_shared_panel_names(panels, kind.value if isinstance(kind, ast.Constant)
+                                       and type(kind.value) is str else None)
     table = keywords.get("data")
     frame = _named_frame(table, namespace, frame_type) if isinstance(table, ast.Name) else None
     if frame is not None:
@@ -391,12 +496,25 @@ def _lab_group_names(chart, keywords, namespace, frame_type):
     # Matplotlib's category units and legend retain the actual plotted names.
     axes_module = sys.modules.get("matplotlib.axes")
     if axes_module is not None and type(chart) is axes_module.Axes:
+        semantics = _lab_native_semantics()
+        if semantics is not None:
+            try:
+                requested = keywords.get("kind")
+                kind = requested.value if isinstance(requested, ast.Constant) and type(requested.value) is str \
+                    else semantics.infer(chart)
+                actual = _lab_panel_names(chart, kind, semantics)
+                if actual:
+                    return actual
+            except (AttributeError, TypeError, ValueError, IndexError):
+                pass
         names = []
         category = sys.modules.get("matplotlib.category")
         if category is not None:
             for axis in (chart.xaxis, chart.yaxis):
                 if type(axis.units) is category.UnitData:
                     names.extend(axis.units._mapping)
+        names.extend(line.get_label() for line in chart.lines
+                     if type(line.get_label()) is str and not line.get_label().startswith("_"))
         legend = chart.get_legend()
         if legend is not None:
             names.extend(label.get_text() for label in legend.get_texts())
@@ -445,12 +563,49 @@ def _lab_mapping_value(fragment, key, chart, group):
         place = re.search(r"(?<!\{)\{([a-z_]*)$", fragment, re.I)
         if place:
             return [fragment[:place.start(1)] + name + "}" for name in _lab_marker_tokens(chart, group)]
-    if key in {"color", "bar_color", "point_color", "line_color", "box_color", "focus",
-               "x_marker", "y_marker"}:
+    if key in _LAB_COLOR_KEYS | {"focus", "x_marker", "y_marker"}:
         return _LAB_COLOR_VALUES
     if key in {"horiz_line", "vert_line", "ref"}:
         return ("mean", "median")
     return None
+
+
+_LAB_MARKER_SELECTORS = {
+    "box": ("median", "q1", "q3", "lower whisker", "upper whisker", "outliers"),
+    "bar": ("max", "min", "value"), "count": ("max", "min", "value"),
+    "line": ("start", "end", "max", "min"), "point": ("start", "end", "max", "min"),
+    "scatter": ("max", "min", "outliers"), "categorical": ("max", "min", "outliers"),
+    "hist": ("peak",), "density": ("peak",), "heatmap": ("value",),
+}
+_LAB_MARKER_PAIRS = {
+    "q1": "q3", "q3": "q1", "lower whisker": "upper whisker", "upper whisker": "lower whisker",
+    "start": "end", "end": "start", "max": "min", "min": "max",
+}
+
+
+def _lab_marker_choices(chart, keywords):
+    """Offer selectors that match the rendered chart's annotation vocabulary."""
+    requested = keywords.get("kind")
+    explicit_kind = requested.value if isinstance(requested, ast.Constant) and type(requested.value) is str else None
+    plotly = sys.modules.get("plotly.graph_objs._figure")
+    if plotly is not None and type(chart) is plotly.Figure:
+        return ("max", "min", "outliers") if any(
+            trace.type in {"bar", "scatter", "scattergl"} for trace in chart.data[:32]) else ()
+    axes = sys.modules.get("matplotlib.axes")
+    kind = explicit_kind
+    if kind is None and axes is not None and type(chart) is axes.Axes and (semantics := _lab_native_semantics()):
+        try:
+            kind = semantics.infer(chart)
+        except (AttributeError, TypeError, ValueError):
+            pass
+    if kind == "box":
+        option = keywords.get("box_stats")
+        if isinstance(option, ast.Constant):
+            if option.value is False:
+                return ()
+            if option.value == "median":
+                return ("median", "outliers")
+    return _LAB_MARKER_SELECTORS.get(kind, ("max", "min") if kind is None else ())
 
 
 def _lab_controls(chart, keywords, cursor, namespace, frame_type, fragment):
@@ -461,7 +616,7 @@ def _lab_controls(chart, keywords, cursor, namespace, frame_type, fragment):
                 result = _lab_mapping_value(fragment, key, chart, group)
                 if result is not None:
                     return result, False
-        if key not in _LAB_GROUP_KEYS or not _field_is_cursor(argument, cursor, mapping=True):
+        if key not in _LAB_GROUP_KEYS | {"palette"} or not _field_is_cursor(argument, cursor, mapping=True):
             continue
         if isinstance(argument, ast.Dict):
             provided = argument.keys
@@ -471,11 +626,29 @@ def _lab_controls(chart, keywords, cursor, namespace, frame_type, fragment):
             provided = ()
         else:
             continue
-        used = {value.value for value in provided if isinstance(value, ast.Constant) and type(value.value) is str
-                and value is not cursor}
+        used = _selected_strings(provided, cursor)
+        if key in _LAB_COLOR_KEYS | {"palette"} and isinstance(argument, (ast.List, ast.Tuple)):
+            return [name for name in _LAB_PLAIN_COLORS if name not in used], False
+        if key == "palette":
+            continue
         groups = _lab_group_names(chart, keywords, namespace, frame_type)
-        if key in {"show_marker", "x_marker", "y_marker"}:
-            groups = ["max", "min", *(["outliers"] if key == "show_marker" else []), *groups]
+        if not isinstance(argument, ast.Dict):
+            if key == "show_marker":
+                markers = _lab_marker_choices(chart, keywords)
+                previous = None
+                if provided:
+                    prior_entries = provided[:provided.index(cursor)]
+                    previous = next((entry.value for entry in reversed(prior_entries)
+                                     if isinstance(entry, ast.Constant) and type(entry.value) is str), None)
+                partner = _LAB_MARKER_PAIRS.get(previous)
+                if partner in markers and partner not in used:
+                    markers = (partner, *markers)
+                choices = (*groups, *markers) if previous in groups and previous not in markers else (*markers, *groups)
+                if argument is cursor:
+                    choices = (*choices, "all", "none")
+                return [name for name in choices if name not in used], False, 10
+            elif key in {"x_marker", "y_marker"}:
+                groups = [*groups, "max", "min"]
         return [name for name in groups if name not in used], False
     return None
 
@@ -531,6 +704,13 @@ def _lab_columns(node, cursor, namespace, frame_type, lab, fragment):
             for key in ("x", "y", "hue"):
                 if key in kwargs and _field_is_cursor(kwargs[key], cursor):
                     return _named_columns(table, namespace, frame_type), False
+            seaborn = sys.modules.get("seaborn")
+            target = vars(seaborn).get(func.attr) if seaborn is not None else None
+            if callable(target):
+                for key in kwargs.keys() & _declared_keywords(target) & (_SEABORN_ORDER_AXES.keys() | {"order"}):
+                    choices = _category_order_labels(kwargs, key, cursor, table, namespace, frame_type)
+                    if choices is not None:
+                        return choices
             controls = dict(kwargs, data=table)
             return _lab_controls(None, controls, cursor, namespace, frame_type, fragment)
     if func.attr != "setup" or receiver.attr != "fl":
@@ -582,6 +762,16 @@ def _chart_columns(node, cursor, namespace, frame_type, fragment):
         method = node.func.attr
         if isinstance(receiver, ast.Name):
             owner = namespace.get(receiver.id)
+            if method in _PLOTLY_SPANS | _MATPLOTLIB_SPANS:
+                base_module = sys.modules.get("plotly.basedatatypes")
+                if method in _PLOTLY_SPANS and base_module is not None and issubclass(type(owner), base_module.BaseFigure):
+                    color_keys = _PLOTLY_SPAN_COLORS
+                elif method in _MATPLOTLIB_SPANS and axes is not None and issubclass(type(owner), axes.Axes):
+                    color_keys = _MATPLOTLIB_SPAN_COLORS
+                else:
+                    return None
+                if any(kw.arg in color_keys and kw.value is cursor for kw in node.keywords):
+                    return _LAB_PLAIN_COLORS, False
             if owner is not None and any(owner is candidate for candidate in modules):
                 module = owner
             elif (axes is not None and type(owner).__module__.startswith("matplotlib.") and
@@ -649,7 +839,7 @@ def _chart_columns(node, cursor, namespace, frame_type, fragment):
     return None
 
 
-def _context_columns(tree, namespace, frame_type, chart_only=False, fragment=''):
+def _context_columns(tree, namespace, frame_type, chart_only=False, fragment='', lab_only=False):
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
     cursor = next((node for node in parents if isinstance(node, ast.Constant)
                    and node.value == _MARKER), None)
@@ -657,7 +847,7 @@ def _context_columns(tree, namespace, frame_type, chart_only=False, fragment='')
     while node in parents:
         node = parents[node]
         if isinstance(node, ast.Subscript) and _contains(node.slice, cursor):
-            if chart_only:
+            if chart_only or lab_only:
                 return None
             receiver = node.value
             if isinstance(receiver, ast.Attribute) and receiver.attr in {"loc", "at", "iloc", "iat"}:
@@ -667,6 +857,9 @@ def _context_columns(tree, namespace, frame_type, chart_only=False, fragment='')
                 receiver = receiver.value
             return _named_columns(receiver, namespace, frame_type), False
         if isinstance(node, ast.Call):
+            if lab_only:
+                lab = sys.modules.get("farinam_lab")
+                return None if lab is None else _lab_columns(node, cursor, namespace, frame_type, lab, fragment)
             chart = _chart_columns(node, cursor, namespace, frame_type, fragment)
             if chart is not None:
                 return chart
@@ -721,20 +914,29 @@ def column_matches(source, namespace, following=""):
         return None
     probe = _probe(source, following)
     bare = False
+    lab_only = False
     if probe is None:
-        key = _BARE_CHART_VALUE.search(source)
-        if not key or key[1] not in _CHART_COLUMN_KEYS:
-            return None
+        arg = _BARE_CHART_VALUE.search(source)
+        if arg and arg[1] in _CHART_COLUMN_KEYS | _LAB_COMPOUND_KEYS:
+            start = arg.start(2)
+            lab_only = arg[1] not in _CHART_COLUMN_KEYS
+        else:
+            element = _LAB_BARE_ELEMENT.search(source)
+            if element is None or sys.modules.get("farinam_lab") is None:
+                return None
+            start = element.start(1)
+            lab_only = True
         bare = True
         suffix = re.match(r"\w*", following).end()
-        probe = _probe(source[:key.start(2)] + '"' + key[2], '"' + following[suffix:])
+        probe = _probe(source[:start] + '"' + source[start:], '"' + following[suffix:])
     if probe is None:
         return None
     tree, fragment, quote = probe
-    resolved = _context_columns(tree, namespace, pandas.DataFrame, chart_only=bare, fragment=fragment)
+    resolved = _context_columns(tree, namespace, pandas.DataFrame, chart_only=bare, fragment=fragment,
+                                lab_only=lab_only)
     if resolved is None or resolved[0] is None:
         return None
-    columns, query = resolved
+    columns, query, *limits = resolved
     label_prefix = fragment
     use_backticks = False
     if query:
@@ -762,6 +964,8 @@ def column_matches(source, namespace, following=""):
     candidates = [name for name in unique if name.casefold().startswith(prefix_key)]
     if not candidates and not query and 4 <= len(prefix_key) <= 64 and len(unique) <= 4000:
         candidates = [name for name in unique if _near_prefix(name.casefold(), prefix_key)][:10]
+    if limits:
+        candidates = sorted(candidates, key=lambda name: name.casefold() != prefix_key)[:limits[0]]
     names = []
     for name in candidates:
         if query:
@@ -774,6 +978,27 @@ def column_matches(source, namespace, following=""):
         if len(names) == 150:
             break
     return fragment, names
+
+
+def _lab_grid_members(source, namespace):
+    line = source.rsplit("\n", 1)[-1]
+    match = re.search(r"(?<![\w.])(\w+)\.(\w+)$", line)
+    if not match or not "grid".startswith(match[2]):
+        return None
+    module = sys.modules.get("farinam_lab")
+    if module is None or namespace.get(match[1]) is not module:
+        return None
+    # Treat only a real module access as code, including inside an unfinished call.
+    row = source.count("\n") + 1
+    tokens = [token for token in _tokens(source) if token.start[0] == row and
+              token.type not in {tokenize.ENDMARKER, tokenize.NEWLINE, tokenize.NL, tokenize.DEDENT}]
+    if ([token.string for token in tokens[-3:]] != [match[1], ".", match[2]] or
+            any(token.type == tokenize.ERRORTOKEN and token.string.strip() for token in tokens)):
+        return None
+    names = vars(module).get("__all__", ())
+    if "grid" not in names:
+        return None
+    return match[2], ["grid", *sorted(name for name in names if name != "grid" and name.startswith(match[2]))]
 
 
 def install(shell):
@@ -795,15 +1020,17 @@ def install(shell):
         prefix = "\n".join([*prefix_lines, context.text_until_cursor])
         following = lines[context.cursor_line][len(context.text_until_cursor):]
         remainder = "\n".join([following, *lines[context.cursor_line + 1:]])
-        result = column_matches(prefix, shell.user_ns, remainder)
+        grid_members = _lab_grid_members(prefix, shell.user_ns)
+        result = grid_members or column_matches(prefix, shell.user_ns, remainder)
         if not result or not result[1]:
             return {"completions": []}
         fragment, names = result
         if fragment.startswith("`") and following.startswith("`"):
             names = [name.removesuffix("`") for name in names]
         return {
-            "completions": [SimpleCompletion(name, type="field") for name in names],
+            "completions": [SimpleCompletion(name, type="function" if grid_members else "field") for name in names],
             "matched_fragment": fragment,
+            "ordered": True,
             "suppress": True,
         }
 

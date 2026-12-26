@@ -149,19 +149,23 @@ def test_plotly_barmode_choices(extension):
     assert "title_text" in {item["name"] for item in keywords["items"]}
 
 
-def test_farinam_lab_04_completions(extension):
+def test_farinam_lab_completions(extension):
     base = "import farinam_lab as fl\nimport matplotlib.pyplot as plt\n_, ax = plt.subplots()\n"
     cases = [
         worker_request(base + "ax.fl.setup(theme='dark', inte¦)", 1, "library-options"),
         worker_request(base + "ax.fl.setup(¦interactive=)", 2, "library-values", key="interactive"),
         worker_request(base + "ax.fl.to_plotly().update_la¦", 3, "library-members", prefix="update_la"),
         worker_request(base + "g = fl.grid(1, 2)\ng.fl.to_plotly(¦)", 4, "library-options"),
+        worker_request(base + "t = fl.g¦", 5, "library-members", prefix="g"),
     ]
-    _, options, values, methods, close_options = run_worker(extension, cases)
+    _, options, values, methods, close_options, grid_members = run_worker(extension, cases)
     assert "interactive" in {item["name"] for item in options["items"]}
     assert {item["value"] for item in values["items"]} == {True, False}
     assert "update_layout" in {item["name"] for item in methods["items"]}
     assert "close_mpl" in {item["name"] for item in close_options["items"]}
+    ranked = sorted(grid_members["items"], key=lambda item: (item["groupOrder"], item["name"]))
+    assert ranked[0]["name"] == "grid"
+    assert "grid_api" not in {item["name"] for item in ranked}
 
 
 def test_optional_catalogs_load_only_when_due(extension):
