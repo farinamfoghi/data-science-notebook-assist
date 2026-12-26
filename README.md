@@ -11,11 +11,11 @@
 
 ## What's new in 1.3.46
 
-- **Find settings that fit your chart.** With [Farinam Lab 0.4.2](https://pypi.org/project/farinam-lab/0.4.2/) installed, `ax.fl.setup(` offers settings for the chart you created. For example, a linear Matplotlib axis offers `x_lim="zero"`, and a Plotly figure offers compatible legend choices.
+- **Find settings that fit your chart.** This extension release introduced chart-specific suggestions for Farinam Lab 0.4.2, including `x_lim="zero"` for a linear Matplotlib axis and compatible legend choices for a Plotly figure. That historical package version is no longer available on PyPI. The [current Farinam Lab release](https://pypi.org/project/farinam-lab/) is 0.5.0; extension-completion compatibility with that release has not yet been verified.
 - **Use names from your notebook.** Complete DataFrame columns in `fl.flag_outliers()` and `fl.style_table()`, plotted category names in color mappings, and panel names in a mosaic grid.
 - **Fill in editable templates.** Choose **Set a color by group** or a template for reference ranges, marker lists, or labels. Press **Tab** to move through its fields.
 
-[Try the Farinam Lab 0.4.2 examples](docs/installation.md#try-farinam-lab-042-suggestions).
+[See the original Farinam Lab suggestion examples and compatibility note](docs/installation.md#try-farinam-lab-042-suggestions).
 
 ## Matplotlib Axes suggestions in 1.3.44
 
