@@ -176,7 +176,9 @@ For live column completion, run the cell that creates the DataFrame in a local J
 
 ## Try Farinam Lab 0.4.2 suggestions
 
-Use a local Jupyter kernel with [Farinam Lab 0.4.2](https://pypi.org/project/farinam-lab/0.4.2/). In the standalone extension, run **Data Science Notebook Assist: Set Up Live Column Suggestions** from the Command Palette, restart the kernel, and run this cell.
+These examples document the original 1.3.46 integration with Farinam Lab 0.4.2, which is no longer downloadable from PyPI. See the [current Farinam Lab package](https://pypi.org/project/farinam-lab/) for available versions. The current 0.5.0 library API has been checked for selected examples, but extension completion against 0.5.0 has not yet been verified.
+
+For the original integration, use a local Jupyter kernel. In the standalone extension, run **Data Science Notebook Assist: Set Up Live Column Suggestions** from the Command Palette, restart the kernel, and run this cell.
 
 ```python
 import farinam_lab as fl
