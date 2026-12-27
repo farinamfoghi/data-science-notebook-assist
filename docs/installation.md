@@ -6,7 +6,7 @@ This guide takes you from the release ZIP to your first running notebook. The sc
 
 Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/) first. Keep an internet connection for the initial download of extensions and libraries.
 
-Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.49/Farinam-Data-Studio-Installer-1.3.49.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.49 of Notebook Assist in the separate Studio profile.
+Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.50/Farinam-Data-Studio-Installer-1.3.50.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.50 of Notebook Assist in the separate Studio profile.
 
 ![The extracted release folder containing Install on Mac.command, Install on Windows.cmd, install.py, bundle, and examples](images/01-extracted-package.png)
 
@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.49 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.49/Data-Science-Notebook-Assist-1.3.49.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.50 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.50/Data-Science-Notebook-Assist-1.3.50.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -128,6 +128,22 @@ Enter `x="group",`. The preview drops `x` and brings in `color`. Keep adding arg
 ![The preview after entering x, with color added at the end](images/extension/preview-after-x.png)
 
 For column suggestions in Studio or a local Jupyter setup with live column completion, run the data cell first. Inside `y="…"`, start typing a column from the active DataFrame, such as `sc` for `score`.
+
+## Choose a Seaborn chart
+
+In a Python notebook with Seaborn installed, run `import seaborn as sns`. Then type `sns.` in a new cell. Notebook Assist 1.3.50 shows a short description beside each common plotting function.
+
+![The VS Code menu describes pairplot as Scatter per column pair and jointplot as Scatter plus side histograms](images/extension/seaborn-chart-menu.png)
+
+| Choose | Result with the default settings |
+| --- | --- |
+| `countplot` | Each bar shows the number of rows in a category. |
+| `barplot` | Each bar shows the mean of a numeric value for a category. |
+| `histplot` | Each bar counts values within a numeric interval. |
+| `pairplot` | A grid of scatter plots for pairs of numeric columns, with each column's distribution on the diagonal. |
+| `jointplot` | One scatter plot with a histogram beside each axis. |
+
+`FacetGrid`, `PairGrid`, and `JointGrid` appear under **Grid layouts**. Choose one when you want to decide what to draw in its panels. Type part of a name, such as `countp`, to narrow the menu. Press **Tab** to insert the call.
 
 ## Try Seaborn value suggestions
 
