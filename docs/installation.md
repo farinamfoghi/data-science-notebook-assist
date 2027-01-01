@@ -6,7 +6,7 @@ This guide takes you from the release ZIP to your first running notebook. The sc
 
 Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/) first. Keep an internet connection for the initial download of extensions and libraries.
 
-Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.50/Farinam-Data-Studio-Installer-1.3.50.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs version 1.3.50 of Notebook Assist in the separate Studio profile.
+Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.51/Farinam-Data-Studio-Installer-1.3.51.zip). Extract it and open the `Farinam-Data-Studio` folder. This folder contains both installers, the `bundle` directory, and the example notebook. It installs Notebook Assist 1.3.51 in the separate Studio profile.
 
 ![The extracted release folder containing Install on Mac.command, Install on Windows.cmd, install.py, bundle, and examples](images/01-extracted-package.png)
 
@@ -51,7 +51,7 @@ In the Command Palette, search for **Install from VSIX**. Select the command sho
 ![The Install from VSIX command selected in the VS Code Command Palette](images/extension/install-from-vsix.png)
 
 
-The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.50 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.50/Data-Science-Notebook-Assist-1.3.50.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
+The [offline 1.4.0 bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) includes Python and a notebook kernel on **Windows x64** and **Apple Silicon Macs**. The [standalone 1.3.51 extension](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.51/Data-Science-Notebook-Assist-1.3.51.vsix) uses your existing Python and Jupyter environment and includes the latest completion changes.
 
 1. Download the VSIX for your setup from GitHub Releases. In VS Code Desktop, open **Extensions → More Actions (…) → Install from VSIX…** and select the file. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. The offline bundle can select its included kernel for new notebooks without an existing kernel provider. With the standalone extension, select your installed Python environment as the notebook kernel.
@@ -81,9 +81,24 @@ The extension reads the public methods from your installed Matplotlib, so the ex
 
 ## Try live columns and chart categories
 
-In the standalone extension, open a workspace you trust and run **Data Science Notebook Assist: Set Up Live Column Suggestions**. Run the command again when upgrading from 1.3.42 to refresh the helper in your local IPython profile. Restart the notebook kernel, rerun the data cell, and check that **Jupyter: Enable Kernel Completions** is enabled if suggestions are missing. Studio installs the helper automatically.
+In the standalone extension, open a workspace you trust and run **Data Science Notebook Assist: Set Up Live Column Suggestions**. Run the command again after upgrading to refresh the helper in your local IPython profile. Restart the notebook kernel, rerun the data cell, and check that **Jupyter: Enable Kernel Completions** is enabled if suggestions are missing. Studio installs the helper automatically.
 
 With a table named `df` containing a `Country` column, try `sns.barplot(data=df, x="Cou` in a code cell. Type inside the quotes to narrow the results. For `order=["US", "C`, the menu can suggest `CA` when it is a value in the selected column.
+
+## Try Farinam Lab 0.8.2 completions
+
+Run this cell in a notebook that uses Python with Pandas and Farinam Lab 0.8.2.
+
+```python
+import farinam_lab as fl
+import pandas as pd
+
+sales = pd.DataFrame({"stage": ["Visit", "Trial", "Buy"], "customers": [120, 45, 18]})
+```
+
+- In a new cell, type `fl.funnel(sales, stage="st` to see the `stage` column. Try `value="cu` for `customers`.
+- Type `fl.setup(palette=` to choose a palette such as `atelier`. Type `fl.setup(preset="p` to find `paper` and `print`.
+- Run `axes = fl.funnel(sales, stage="stage", value="customers")`. Type `axes.fl.` in a new cell to find chart methods such as `setup` and `to_plotly`.
 
 ![Seaborn suggests CA for order after US has been entered](images/extension/seaborn-category-order.png)
 

@@ -97,8 +97,14 @@ _LAB_COLUMNS = {
     "style_table": ("df", None, "fmt", "bar_cols"),
     "dumbbell": ("data", "y", "left", "right"),
     "pareto": ("data", "x", "y"),
+    "waterfall": ("data", "x", "y"),
+    "funnel": ("data", "stage", "value"),
+    "bullet": ("data", "label", "actual", "target"),
+    "control": ("data", "x", "y"),
+    "hint": ("query",),
+    "clean_pairplot": ("df", "vars", "hue"),
 }
-_LAB_EXTRA_COLUMNS = {"boxplot_report": {"hue", "id_col"}}
+_LAB_EXTRA_COLUMNS = {"boxplot_report": {"hue", "id_col"}, "hint": {"x", "y", "hue"}}
 _LAB_COLOR_KEYS = {"color", "bar_color", "point_color", "line_color", "box_color"}
 _LAB_GROUP_KEYS = _LAB_COLOR_KEYS | {"focus", "show_marker", "x_marker", "y_marker"}
 _LAB_COMPOUND_KEYS = _LAB_GROUP_KEYS | {"palette", "order", "hue_order", "bar_cols", "fmt", "horiz_line", "vert_line", "ref"}
@@ -118,6 +124,7 @@ _CHART_COLUMN_KEYS = _PLOTLY_COLUMNS | _SEABORN_COLUMNS | _OBJECT_COLUMNS | {
 } | _PLOTLY_SPAN_COLORS | _MATPLOTLIB_SPAN_COLORS | frozenset(
     key for keys, _ in _MATPLOTLIB_COLUMNS.values() for key in keys
 )
+_LAB_BARE_COLUMN_KEYS = {"stage", "label", "actual", "target"}
 
 
 
@@ -917,7 +924,7 @@ def column_matches(source, namespace, following=""):
     lab_only = False
     if probe is None:
         arg = _BARE_CHART_VALUE.search(source)
-        if arg and arg[1] in _CHART_COLUMN_KEYS | _LAB_COMPOUND_KEYS:
+        if arg and arg[1] in _CHART_COLUMN_KEYS | _LAB_COMPOUND_KEYS | _LAB_BARE_COLUMN_KEYS:
             start = arg.start(2)
             lab_only = arg[1] not in _CHART_COLUMN_KEYS
         else:

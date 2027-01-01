@@ -7,7 +7,15 @@
 - **Fill in editable templates.** Insert a contextual call template and press **Tab** to move between its fields.
 - **Format and run a notebook cell.** Use **Jupyter: Format Sections, Run Cell and Select Below** from the Command Palette.
 
-[Download the standalone 1.3.50 VSIX](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.50/Data-Science-Notebook-Assist-1.3.50.vsix) · [Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+[Download the standalone 1.3.51 VSIX](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.51/Data-Science-Notebook-Assist-1.3.51.vsix) · [Download the offline bundle](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) · [Illustrated setup guide](docs/installation.md) · [Practice notebook](examples/first-notebook.ipynb)
+
+## What's new in 1.3.51
+
+- **Use your table columns in Farinam Lab 0.8.2.** Get column suggestions in `waterfall`, `funnel`, `bullet`, `control`, and `hint`, including nested calls.
+- **Find the settings for the chart you are editing.** See the main options in `fl.setup` and `ax.fl.setup`, choose palettes and presets, and continue with Plotly methods when a chart helper returns an interactive figure.
+- **Get the next Pandas or Plotly option.** `df.plot` suggests options such as `kind`, `x`, `y`, and `stacked`. Typing `df.as` finds `astype`. Plotly suggests the four bar modes and common trace settings.
+
+[Try the Farinam Lab 0.8.2 completions in a notebook](docs/installation.md#try-farinam-lab-082-completions).
 
 ## What's new in 1.3.50
 
@@ -49,13 +57,13 @@ Choose the package that fits your setup. Both install with **Extensions → More
 | Package | Use it when |
 | --- | --- |
 | [Offline bundle 1.4.0](https://github.com/farinamfoghi/data-science-notebook-assist/releases/tag/v1.4.0) | You want Python, a notebook kernel, and the data science libraries together on **Windows x64** or an **Apple Silicon Mac**. Download the matching platform file. |
-| [Standalone 1.3.50](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.50/Data-Science-Notebook-Assist-1.3.50.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
+| [Standalone 1.3.51](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.51/Data-Science-Notebook-Assist-1.3.51.vsix) | You already have Python 3.10+ and use VS Code's Python and Jupyter extensions. This is the latest completion update for that setup. |
 
 1. Download your VSIX from GitHub Releases and use **Install from VSIX…**. Review any publisher trust prompt.
 2. Open a Python notebook in a workspace you trust. In a new notebook, the offline bundle can select its included kernel when no kernel provider has already been selected. With the standalone extension, use your existing Python environment and notebook kernel.
 3. Run a cell. On the offline bundle's first run, VS Code shows setup progress. To try the suggestions, type `sales.sort_values(by="revenue", ` after creating a `sales` DataFrame.
 
-**Use columns from your live DataFrame.** Run **Data Science Notebook Assist: Set Up Live Column Suggestions** once in the standalone extension. Restart your local kernel and run the cell that creates the table. Studio sets up the helper during installation. In Seaborn, `x`, `y`, and `hue` can suggest columns, while `order` and `hue_order` suggest text categories from the selected column.
+**Use columns from your live DataFrame.** Run **Data Science Notebook Assist: Set Up Live Column Suggestions** after installing or upgrading the standalone extension. Restart your local kernel and run the cell that creates the table. Studio sets up the helper during installation. In Seaborn, `x`, `y`, and `hue` can suggest columns, while `order` and `hue_order` suggest text categories from the selected column.
 
 [![Seaborn suggests CA as the second category in the order list](docs/images/extension/seaborn-category-order.png)](docs/installation.md#try-live-columns-and-chart-categories)
 
@@ -111,7 +119,7 @@ Download a VSIX from [GitHub Releases](https://github.com/farinamfoghi/data-scie
 ## Set up the full Python and Jupyter environment
 
 1. Install [VS Code Desktop](https://code.visualstudio.com/download) and [Python 3.13](https://www.python.org/downloads/). The first installation downloads Python packages and VS Code extensions.
-2. Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.50/Farinam-Data-Studio-Installer-1.3.50.zip) and extract the whole archive.
+2. Download the [Farinam Data Studio setup ZIP](https://github.com/farinamfoghi/data-science-notebook-assist/releases/download/v1.3.51/Farinam-Data-Studio-Installer-1.3.51.zip) and extract the whole archive.
 3. Run **Install on Mac.command** on macOS, **Install on Windows.cmd** on Windows, or `python3 install.py` from the extracted folder on Linux.
 4. In the Studio window, open `examples/first-notebook.ipynb` and select the Studio Python environment as its kernel. Run the first code cell with **Shift+Enter**.
 
